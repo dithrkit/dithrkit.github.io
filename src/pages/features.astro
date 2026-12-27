@@ -1,0 +1,138 @@
+---
+import { DOCS, FIRST_TAB, GROUPS, TABS } from "../data/features";
+import Page from "../layouts/Page.astro";
+import { fade } from "../lib/fade";
+
+const first = TABS[FIRST_TAB]!;
+const sample = `<i>let</i> x = <b>160</b>;
+<i>let</i> y = <b>90</b>;
+
+<i>export function</i> _update(dt: number): <i>void</i> {
+    <i>if</i> (key.btn(key.LEFT)) x -= <b>120</b> * dt;
+    <i>if</i> (key.btn(key.RIGHT)) x += <b>120</b> * dt;
+    <i>if</i> (key.btn(key.UP)) y -= <b>120</b> * dt;
+    <i>if</i> (key.btn(key.DOWN)) y += <b>120</b> * dt;
+}
+
+<i>export function</i> _draw(): <i>void</i> {
+    gfx.cls(<b>1</b>);
+    gfx.circfill(x, y, <b>14</b>, <b>9</b>);
+    gfx.print(<u>'hello, dithr!'</u>, <b>8</b>, <b>8</b>, <b>7</b>);
+}`;
+---
+
+<Page
+    title="Features of dithr"
+    description="dithr's editor has a tab for each part of a game: code, fonts, sprites, maps, sounds and music, with the game playing in the same window."
+    page="features"
+    last="ink"
+>
+    <section class="top ink">
+        <div class="wrap">
+            <h1>One window, start to finish</h1>
+            <p class="lead">
+                dithr's editor has a tab for each part of a game. Choose one to see it.
+            </p>
+            <div class="explore">
+                <div
+                    class="tabs"
+                    role="tablist"
+                    aria-orientation="vertical"
+                    aria-label="Editor tabs"
+                >
+                    {TABS.map(({ id, name, text }, i) => (
+                        <button
+                            type="button"
+                            role="tab"
+                            id={`tab-${id}`}
+                            data-image={`/editor/${id}.png`}
+                            aria-controls="tabpanel"
+                            aria-selected={i === FIRST_TAB ? "true" : "false"}
+                            tabindex={i === FIRST_TAB ? 0 : -1}
+                        >
+                            <b>{name}</b>
+                            <span>{text}</span>
+                        </button>
+                    ))}
+                </div>
+                <div id="tabpanel" role="tabpanel" aria-labelledby={`tab-${first.id}`}>
+                    <img
+                        src={`/editor/${first.id}.png`}
+                        width="960"
+                        height="500"
+                        alt={`dithr's editor on its ${first.name} tab`}
+                    />
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {GROUPS.map((group, i) => (
+        <section
+            class:list={["group", group.field]}
+            id={group.id}
+            style={fade(GROUPS[i - 1]?.field ?? "ink", group.field)}
+        >
+            <div class="wrap">
+                <h2>{group.title}</h2>
+                <p class="lead">{group.lead}</p>
+                <div class="row">
+                    <img
+                        class:list={{ fill: !group.at }}
+                        src={group.image}
+                        style={`object-position:${group.at ?? "50% 0"}`}
+                        alt={group.alt}
+                        loading="lazy"
+                    />
+                    <div class="items">
+                        {group.items.map(([name, text]) => (
+                            <div>
+                                <h3>{name}</h3>
+                                <p set:html={text} />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                {group.id === "code" && (
+                    <div class="sample">
+                        <div>
+                            <h3>Two functions make a game</h3>
+                            <pre tabindex="0" set:html={`<code>${sample}</code>`} />
+                        </div>
+                        <figure class="run">
+                            <canvas
+                                id="sample"
+                                width="320"
+                                height="180"
+                                tabindex="0"
+                                role="img"
+                                aria-label="The sample running: an orange ball on a dark blue screen. Arrow keys or a drag move it."
+                            />
+                            <figcaption>
+                                Drag the ball, or click it and use the arrow keys.
+                            </figcaption>
+                        </figure>
+                    </div>
+                )}
+            </div>
+        </section>
+    ))}
+
+    <section class="ready ink" style={fade("peach", "ink")}>
+        <div class="wrap">
+            <h2>Ready to start?</h2>
+            <div class="acts">
+                <a class="btn" href="/#start">
+                    Start a game
+                </a>
+                <a class="btn alt" href={`${DOCS}/editor.md`}>
+                    Read the editor guide
+                </a>
+            </div>
+        </div>
+    </section>
+</Page>
+
+<script>
+    import "../scripts/features";
+</script>

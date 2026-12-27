@@ -1,0 +1,81 @@
+import { expect, test } from "@playwright/test";
+
+for (const path of ["/", "/features/", "/arcade/", "/404.html"]) {
+    for (const width of [360, 760, 1440]) {
+        test(`${path} fits a window ${width} wide and has all its files`, async ({ page }) => {
+            const wrong: string[] = [];
+            page.on("pageerror", (error) => wrong.push(error.message));
+            page.on("response", (answer) => {
+                if (answer.status() >= 400) wrong.push(`${answer.status()} ${answer.url()}`);
+            });
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto(path);
+            // The pictures further down load as they come near
+            for (const picture of await page.locator("img[src]:visible").all()) {
+                await picture.scrollIntoViewIfNeeded();
+                await expect(picture).not.toHaveJSProperty("naturalWidth", 0);
+            }
+            const over = await page.evaluate(
+                () => document.documentElement.scrollWidth - innerWidth,
+            );
+            expect(over).toBeLessThanOrEqual(0);
+            expect(wrong).toEqual([]);
+        });
+    }
+}
+
+test("links within the site go somewhere", async ({ page, request }) => {
+    for (const path of ["/", "/features/", "/arcade/", "/404.html"]) {
+        await page.goto(path);
+        const links = await page
+            .locator("a[href^='/'], a[href^='#']")
+            .evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
+        for (const link of new Set(links)) {
+            const { pathname, hash } = new URL(link);
+            if (pathname.startsWith("/dithr/")) continue; // deployed by the dithr repository
+            const answer = await request.get(pathname);
+            expect(answer.status(), link).toBe(200);
+            const id = hash.slice(1);
+            const mark = pathname === "/arcade/" ? `data-game="${id}"` : `id="${id}"`;
+            if (id) expect(await answer.text(), link).toContain(mark);
+        }
+    }
+});
+
+test("the page a visitor is on is the one marked in the header", async ({ page }) => {
+    const marked = page.locator("header [aria-current]");
+    await page.goto("/");
+    await expect(marked).toHaveCount(0);
+    await page.goto("/features/");
+    await expect(marked).toHaveText(["Features"]);
+    await page.goto("/arcade/");
+    await expect(marked).toHaveText(["Arcade"]);
+});
+
+test("the home page says what the newest release added", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#new h2")).toHaveText(/^New in \d+\.\d+\.\d+$/);
+    await expect(page.locator("#new h3").first()).toBeVisible();
+});
+
+test("the editor's tabs change with a click and with the arrow keys", async ({ page }) => {
+    await page.goto("/features/");
+    const picture = page.locator("#tabpanel img");
+    await page.getByRole("tab", { name: "Music" }).click();
+    await expect(picture).toHaveAttribute("src", "/editor/music.png");
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("tab", { name: "Game" })).toBeFocused();
+    await expect(picture).toHaveAttribute("src", "/editor/game.png");
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("tab", { selected: true })).toContainText("Code");
+});
+
+test("a command can be copied", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/");
+    await page.locator("#start button").first().click();
+    await expect(page.locator("#start button").first()).toHaveText("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        "npm create @dithrkit my-game",
+    );
+});

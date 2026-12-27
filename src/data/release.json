@@ -1,0 +1,17 @@
+{
+  "version": "0.17.0",
+  "news": [
+    {
+      "title": "Keybreaker, an example that teaches touch typing",
+      "text": "Enemy ships carry words, and each right key shoots a letter off."
+    },
+    {
+      "title": "Each example has an address of its own",
+      "text": "On the project's GitHub Pages site, Gravebell is at /dithr/gravebell/, and so on, so you can share one game rather than the list."
+    },
+    {
+      "title": "Web games can be installed",
+      "text": "A player can put a game on a phone's home screen, where it opens without the browser's bars: fullscreen on Android, and on an iPhone, which gives a page no real fullscreen, with only the status bar above it."
+    }
+  ]
+}

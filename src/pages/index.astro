@@ -1,0 +1,181 @@
+---
+import Cabinet from "../components/Cabinet.astro";
+import Command from "../components/Command.astro";
+import { CARDS, DOCS, REPO } from "../data/features";
+import { GAMES } from "../data/games";
+import Page from "../layouts/Page.astro";
+import { fade } from "../lib/fade";
+import { release } from "../lib/release";
+
+const games = GAMES.filter((game) => !game.demo);
+const steps = [
+    ["Create it", "npm create @dithrkit my-game"],
+    ["Install it", "cd my-game && npm install"],
+    ["Open the editor", "npx dithrkit dev"],
+] as const;
+---
+
+<Page
+    title="dithr, a fantasy console for pixel-art games"
+    description="Make a whole pixel-art game in TypeScript with one free tool: the code, the art, the maps, the sound and the music."
+    page="home"
+    last="teal"
+>
+    <section class="hero">
+        <canvas class="scene" data-scene="sunset" aria-hidden="true"></canvas>
+        <div class="wrap">
+            <div class="pitch">
+                <h1>
+                    A fantasy console for <span class="nb">pixel-art</span> games
+                </h1>
+                <p>
+                    Make a whole game in TypeScript with one free tool: the code, the art, the maps,
+                    the sound and the music. Then share it as a cartridge.
+                </p>
+                <div class="acts">
+                    <a class="btn" href="#start">
+                        Start a game
+                    </a>
+                    <a class="btn alt" href="/features/">
+                        See the features
+                    </a>
+                </div>
+                <p class="small">
+                    Version {release.version}, MIT licensed. <a href="#new">What's new</a>
+                </p>
+            </div>
+            <a
+                class="machine"
+                id="demo"
+                href={`/arcade/#${games[0]!.id}`}
+                aria-label="Play the game on the screen"
+            >
+                <Cabinet>
+                    <img class="shot" src="/screens/gravebell-title.png" alt="" />
+                </Cabinet>
+            </a>
+        </div>
+    </section>
+
+    <section class="over ink" style={fade("sand", "ink")}>
+        <div class="wrap">
+            <h2>Everything a small game needs</h2>
+            <div class="cards">
+                {CARDS.map((card) => (
+                    <a href={`/features/#${card.id}`}>
+                        <img
+                            class:list={{ fill: !card.at }}
+                            src={card.image}
+                            style={`object-position:${card.at ?? "50% 0"}`}
+                            alt=""
+                            loading="lazy"
+                        />
+                        <b>{card.title}</b>
+                        <span>{card.text}</span>
+                    </a>
+                ))}
+            </div>
+            <a class="btn" href="/features/">
+                All the features
+            </a>
+        </div>
+    </section>
+
+    <section class="games teal" style={fade("ink", "teal")}>
+        <div class="wrap">
+            <h2>Made with dithr</h2>
+            <div class="five">
+                {games.map((game) => (
+                    <a href={`/arcade/#${game.id}`}>
+                        <img src={`/screens/${game.picture}.png`} alt="" loading="lazy" />
+                        <b>{game.title}</b>
+                        <span>{game.text}</span>
+                    </a>
+                ))}
+            </div>
+            <a class="btn" href="/arcade/">
+                Play them in the arcade
+            </a>
+        </div>
+    </section>
+
+    <section class="card peach" style={fade("teal", "peach")}>
+        <div class="wrap">
+            <img
+                src="/carts/ritekeeper.png"
+                width="680"
+                height="600"
+                loading="lazy"
+                alt="Ritekeeper's cartridge: a black game card with the game's title art across it"
+            />
+            <div>
+                <h2>This picture is the game</h2>
+                <p>
+                    The whole cart is inside its cartridge's picture. Send the file to a friend who
+                    has dithr, and it plays.
+                </p>
+                <div class="facts">
+                    <p>
+                        <strong>320×180</strong>screen by default, up to 640×480
+                    </p>
+                    <p>
+                        <strong>256</strong>colors, from your own palette
+                    </p>
+                    <p>
+                        <strong>4</strong>channels of synth sound and music
+                    </p>
+                    <p>
+                        <strong>4 MiB</strong>at most for a finished cart
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="news ink" id="new" style={fade("peach", "ink")}>
+        <div class="wrap">
+            <h2>New in {release.version}</h2>
+            <div class="three">
+                {release.news.map(({ title, text }) => (
+                    <div>
+                        <h3>{title}</h3>
+                        <p>{text}</p>
+                    </div>
+                ))}
+            </div>
+            <a class="btn alt" href={`${REPO}/blob/main/CHANGELOG.md`}>
+                Read the changelog
+            </a>
+        </div>
+    </section>
+
+    <section class="start teal" id="start" style={fade("ink", "teal")}>
+        <div class="wrap">
+            <h2>Start your first game</h2>
+            <ol>
+                {steps.map(([name, command]) => (
+                    <li>
+                        <h3>{name}</h3>
+                        <Command text={command} />
+                    </li>
+                ))}
+            </ol>
+            <p>
+                You need Node.js 22.14 or later. dithr is not at 1.0 yet, so a new version can still
+                change the API.
+            </p>
+            <div class="acts">
+                <a class="btn" href={`${DOCS}/first-game.md`}>
+                    Build a first game, step by step
+                </a>
+                <a class="btn alt" href={`${DOCS}/api-reference.md`}>
+                    API reference
+                </a>
+            </div>
+        </div>
+    </section>
+</Page>
+
+<script>
+    import "../scripts/home";
+</script>

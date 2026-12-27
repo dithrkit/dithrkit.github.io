@@ -1,0 +1,75 @@
+---
+import "@fontsource-variable/atkinson-hyperlegible-next";
+import "../styles/site.css";
+import { DOCS, REPO } from "../data/features";
+import { fade, type Field } from "../lib/fade";
+
+interface Props {
+    title: string;
+    description: string;
+    page: "home" | "features" | "arcade" | "lost";
+    /** The color the page ends in, which the footer fades from */
+    last: Field;
+}
+
+const { title, description, page, last } = Astro.props;
+const address = new URL(Astro.url.pathname, Astro.site);
+const picture = new URL("/social.png", Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        {page !== "lost" && <link rel="canonical" href={address} />}
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <meta name="theme-color" content="#0c1f2e" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="dithr" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={address} />
+        <meta property="og:image" content={picture} />
+        <meta name="twitter:card" content="summary_large_image" />
+    </head>
+    <body>
+        <header>
+            <a class="logo" href="/">
+                <img src="/art/logo.svg" alt="dithr, home" width="108" height="36" />
+            </a>
+            <nav aria-label="Main">
+                <a href="/features/" aria-current={page === "features" ? "page" : undefined}>
+                    Features
+                </a>
+                <a href="/arcade/" aria-current={page === "arcade" ? "page" : undefined}>
+                    Arcade
+                </a>
+                <a href={`${DOCS}/getting-started.md`}>Docs</a>
+                <a href={REPO}>GitHub</a>
+            </nav>
+        </header>
+        <main id={page}>
+            <slot />
+        </main>
+        <footer style={fade(last, "deep")}>
+            <div class="wrap">
+                <p>
+                    dithr is MIT licensed.{" "}
+                    <a href={`${REPO}/blob/main/examples/LICENSE.md`}>
+                        Some example art is CC BY-NC 4.0
+                    </a>
+                    .
+                </p>
+                <nav aria-label="Footer">
+                    <a href={REPO}>GitHub</a>
+                    <a href="https://www.npmjs.com/package/@dithrkit/sdk">npm</a>
+                    <a href={`${DOCS}/editor.md`}>Editor guide</a>
+                    <a href={`${REPO}/blob/main/CHANGELOG.md`}>Changelog</a>
+                </nav>
+            </div>
+        </footer>
+    </body>
+</html>

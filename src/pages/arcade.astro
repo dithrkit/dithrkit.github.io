@@ -1,0 +1,59 @@
+---
+import Cabinet from "../components/Cabinet.astro";
+import Shelf from "../components/Shelf.astro";
+import { GAMES } from "../data/games";
+import Page from "../layouts/Page.astro";
+---
+
+<Page
+    title="The dithr arcade"
+    description="Pick a cartridge and play it in your browser: Gravebell, Ritekeeper, Cinderdeep, Keybreaker and Lamplighter, all made with dithr."
+    page="arcade"
+    last="carpet"
+>
+    <canvas class="scene" data-scene="room" aria-hidden="true"></canvas>
+    <div class="wrap">
+        <div class="machine" id="machine">
+            <Cabinet>
+                <div class="idle">
+                    <img src="/art/logo.svg" alt="" width="108" height="36" />
+                    <p>Insert a cartridge</p>
+                </div>
+                <Fragment slot="controls">
+                    <span class="led"></span>
+                    <button
+                        type="button"
+                        class="eject"
+                        id="eject"
+                        aria-label="Eject the cartridge"
+                        disabled
+                    ></button>
+                </Fragment>
+            </Cabinet>
+        </div>
+        <div class="side">
+            <h1>Pick a game</h1>
+            <div class="shelf">
+                <Shelf games={GAMES.filter((game) => !game.demo)} />
+                <a href="/#start">
+                    <i>Your game</i>
+                    <span>Make one</span>
+                </a>
+            </div>
+            <div class="now" id="now" aria-live="polite">
+                <h2>Nothing is in the slot</h2>
+                <p>Click a cartridge to play it. Your saves stay in this browser.</p>
+            </div>
+            <div class="extra">
+                <h2>Engine demos</h2>
+                <div class="shelf demos">
+                    <Shelf games={GAMES.filter((game) => game.demo)} />
+                </div>
+            </div>
+        </div>
+    </div>
+</Page>
+
+<script>
+    import "../scripts/arcade";
+</script>

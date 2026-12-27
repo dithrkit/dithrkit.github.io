@@ -1,0 +1,980 @@
+@font-face {
+    font-family: MaveeXL;
+    src: url(/fonts/mavee-xl-bold.woff2);
+    font-display: swap;
+}
+@font-face {
+    font-family: MaveeB;
+    src: url(/fonts/mavee-lg-bold.woff2);
+    font-display: swap;
+}
+@font-face {
+    font-family: Mavee;
+    src: url(/fonts/mavee-lg.woff2);
+    font-display: swap;
+}
+@font-face {
+    font-family: MaveeMono;
+    src: url(/fonts/mavee-mono-lg.woff2);
+    font-display: swap;
+}
+/* One look in both themes: the colors are the cartridge's and its sunset's */
+:root {
+    color-scheme: dark;
+    --ink: #0c1f2e;
+    --deep: #071520;
+    --teal: #14606b;
+    --aqua: #3fb8af;
+    --peach: #ffd6a5;
+    --coral: #ff5d73;
+    --cream: #f4efe3;
+    --soft: #b9ccd0;
+}
+* {
+    box-sizing: border-box;
+    min-width: 0;
+}
+html {
+    scroll-padding-top: 72px;
+}
+body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--cream);
+    font:
+        17px/1.55 "Atkinson Hyperlegible Next Variable",
+        system-ui,
+        sans-serif;
+    overflow-x: clip;
+}
+[hidden] {
+    display: none !important;
+}
+img {
+    max-width: 100%;
+}
+a {
+    color: inherit;
+}
+:focus-visible {
+    outline: 3px solid var(--peach);
+    outline-offset: 3px;
+}
+h1,
+h2 {
+    font:
+        400 40px/1.1 MaveeXL,
+        monospace;
+    margin: 0;
+    text-wrap: balance;
+}
+h3 {
+    font:
+        400 15px/1 MaveeB,
+        monospace;
+    margin: 0 0 12px;
+}
+p {
+    margin: 0;
+}
+code {
+    font:
+        15px/1.5 MaveeMono,
+        monospace;
+    overflow-wrap: anywhere;
+}
+.wrap {
+    max-width: 1240px;
+    margin: auto;
+    padding-inline: max(4vw, 16px);
+    position: relative;
+}
+section {
+    position: relative;
+}
+section > .wrap {
+    padding-block: 76px;
+}
+.scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+}
+
+header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 60px;
+    padding-inline: max(4vw, 16px);
+    background: var(--ink);
+}
+.logo {
+    display: flex;
+    padding: 8px 0;
+}
+.logo img {
+    image-rendering: pixelated;
+}
+header nav {
+    display: flex;
+    gap: 4px;
+}
+header nav a {
+    display: grid;
+    place-items: center;
+    height: 44px;
+    padding-inline: 14px;
+    font:
+        15px/1 MaveeB,
+        monospace;
+    text-decoration: none;
+}
+header nav a:hover,
+header nav a[aria-current] {
+    background: var(--teal);
+}
+
+.btn,
+.cmd button,
+.now button {
+    display: inline-grid;
+    place-items: center;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 0;
+    font:
+        15px/1.2 MaveeB,
+        monospace;
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--coral);
+    box-shadow: inset 0 -4px #c23a52;
+    cursor: pointer;
+}
+.btn:hover,
+.cmd button:hover,
+.now button:hover {
+    background: #ff7a8c;
+}
+.btn:active,
+.cmd button:active,
+.now button:active {
+    box-shadow: inset 0 4px #c23a52;
+}
+.btn.alt,
+.now .alt {
+    background: var(--cream);
+    box-shadow: inset 0 -4px #cdbd9f;
+}
+.btn.alt:hover,
+.now .alt:hover {
+    background: #fff;
+}
+.acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.cmd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 440px;
+    padding: 6px 6px 6px 16px;
+    background: var(--deep);
+}
+.cmd button {
+    min-height: 44px;
+    background: var(--teal);
+    color: var(--cream);
+    box-shadow: inset 0 -4px #0d444c;
+}
+.cmd button:hover {
+    background: #1b7784;
+}
+
+/* The cabinet is 292 by 304 pixels of its own, and its parts are placed by them */
+.machine {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin: 0 auto;
+    aspect-ratio: 292/304;
+    container-type: inline-size;
+}
+.machine > * {
+    position: absolute;
+}
+.body {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+}
+.sign {
+    left: calc(8 / 292 * 100%);
+    top: calc(6 / 304 * 100%);
+    width: calc(276 / 292 * 100%);
+    height: calc(28 / 304 * 100%);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #1d2b53;
+}
+.sign img {
+    height: 62%;
+    width: auto;
+    opacity: 0.35;
+}
+.sign b {
+    font:
+        400 6.6cqw/1 MaveeXL,
+        monospace;
+    color: var(--ink);
+    background: var(--peach);
+    padding: 0.12em 0.5em;
+    white-space: nowrap;
+}
+.sign:has(b) {
+    background: repeating-linear-gradient(
+        #c23a52 0 25%,
+        #d9546a 25% 50%,
+        #e8736f 50% 75%,
+        #f49a72 75%
+    );
+}
+.screen {
+    left: calc(26 / 292 * 100%);
+    top: calc(57 / 304 * 100%);
+    width: calc(240 / 292 * 100%);
+    height: calc(135 / 304 * 100%);
+    overflow: hidden;
+    background: #05070c;
+}
+.shot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+/* The game's page: arcade.ts gives it whole pixels of the game, and scales it to the glass */
+.screen iframe {
+    display: block;
+    border: 0;
+    background: #05070c;
+    transform-origin: 0 0;
+}
+.screen iframe[hidden] {
+    display: block !important;
+    visibility: hidden;
+}
+/* Everything below the slot's lip is cut off, so a cartridge goes down behind it */
+.slot {
+    inset: 0 0 calc(33 / 304 * 100%);
+    clip-path: inset(-100vh -100vw 0);
+    pointer-events: none;
+}
+.cart {
+    position: absolute;
+    height: auto;
+    left: calc(78 / 292 * 100%);
+    top: calc(256 / 271 * 100%);
+    width: calc(136 / 292 * 100%);
+    transition: transform 0.42s steps(12);
+}
+.cart.up {
+    transform: translateY(-87%);
+}
+.led {
+    left: calc(270 / 292 * 100%);
+    top: calc(262 / 304 * 100%);
+    width: calc(5 / 292 * 100%);
+    height: calc(5 / 304 * 100%);
+    background: #3b332e;
+}
+.on .led {
+    background: #5fd38d;
+}
+.eject {
+    left: calc(233 / 292 * 100%);
+    top: calc(258 / 304 * 100%);
+    width: calc(30 / 292 * 100%);
+    height: calc(12 / 304 * 100%);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+.eject::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+}
+.eject:hover {
+    background: #ffffff40;
+}
+.eject:active {
+    background: #00000040;
+}
+.eject:disabled {
+    background: #0000004d;
+    cursor: default;
+}
+
+.hero > .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+    padding-block: 44px 52px;
+}
+.hero .machine {
+    max-width: 540px;
+}
+.pitch {
+    display: grid;
+    gap: 22px;
+    max-width: 480px;
+    align-self: start;
+    padding-top: 44px;
+}
+.pitch p {
+    font-size: 19px;
+    text-shadow:
+        0 0 3px var(--ink),
+        0 0 8px var(--ink);
+}
+.pitch .small {
+    font-size: 16px;
+    justify-self: start;
+    padding: 6px 12px;
+    background: var(--ink);
+    text-shadow: none;
+}
+@media (min-width: 1360px) {
+    h1 {
+        font-size: 50px;
+    }
+}
+
+.ink {
+    background: var(--ink);
+}
+.teal {
+    background: var(--teal);
+}
+.peach {
+    background: var(--peach);
+    color: var(--ink);
+}
+section[style*="--fade"]::before,
+body > footer::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 64px;
+    background: var(--fade) 0 0/16px 64px repeat-x;
+    image-rendering: pixelated;
+}
+section[style*="--fade"] > .wrap:first-child {
+    padding-top: 120px;
+}
+
+.over .wrap,
+.games .wrap,
+.news .wrap,
+.ready .wrap {
+    display: grid;
+    gap: 32px;
+    justify-items: start;
+}
+.cards,
+.five,
+.three {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px 24px;
+    width: 100%;
+}
+.cards a,
+.five a {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    text-decoration: none;
+}
+.cards b,
+.five b {
+    font:
+        400 20px/1.2 MaveeXL,
+        monospace;
+    margin-top: 6px;
+}
+.cards span {
+    color: var(--soft);
+}
+/* Pictures of the editor stay at their own pixels, and the frame crops them */
+.cards img,
+.row > img {
+    display: block;
+    width: 100%;
+    height: 200px;
+    object-fit: none;
+    border: 4px solid var(--cream);
+    background: var(--ink);
+}
+img.fill {
+    object-fit: cover;
+}
+.cards a:hover img,
+.five a:hover img {
+    border-color: var(--coral);
+}
+.five {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.five img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16/9;
+    object-fit: cover;
+    image-rendering: pixelated;
+    border: 4px solid var(--ink);
+}
+.five a:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+}
+.five a:not(:first-child) span {
+    display: none;
+}
+.three h3,
+.group h3 {
+    font-size: 18px;
+    line-height: 1.25;
+    margin-bottom: 6px;
+}
+.three p {
+    color: var(--soft);
+}
+
+.card > .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 64px;
+    align-items: center;
+}
+.card img {
+    width: 100%;
+    height: auto;
+    transform: rotate(-3deg);
+    filter: drop-shadow(12px 14px 0 #d99f6c);
+}
+.card h2 + p {
+    margin: 16px 0 28px;
+    font-size: 19px;
+}
+.facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 24px;
+}
+.facts strong {
+    display: block;
+    font:
+        400 34px/1.2 MaveeXL,
+        monospace;
+}
+
+/* Features */
+.lead {
+    font-size: 19px;
+    margin-top: 12px;
+    max-width: 34em;
+}
+.top > .wrap {
+    padding-block: 48px 56px;
+}
+.explore {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 720px);
+    gap: 24px;
+    margin-top: 28px;
+    align-items: stretch;
+}
+.tabs {
+    display: grid;
+    gap: 4px;
+}
+.tabs button {
+    display: grid;
+    align-content: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 6px 16px;
+    border: 0;
+    background: #12303f;
+    color: var(--soft);
+    font:
+        15px/1.2 "Atkinson Hyperlegible Next Variable",
+        system-ui,
+        sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+.tabs b {
+    font:
+        400 15px/1 MaveeB,
+        monospace;
+    color: var(--cream);
+}
+.tabs button:hover {
+    background: var(--teal);
+    color: var(--cream);
+}
+.tabs button[aria-selected="true"] {
+    background: var(--cream);
+    color: #33505c;
+}
+.tabs button[aria-selected="true"] b {
+    color: var(--ink);
+}
+#tabpanel img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 4px solid var(--cream);
+}
+.group .wrap {
+    padding-block: 64px;
+}
+.row {
+    display: grid;
+    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+    margin-top: 28px;
+}
+.row > img {
+    height: 270px;
+}
+.items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 36px;
+}
+.peach .items code {
+    font-size: 14px;
+}
+.sample {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 40px;
+    align-items: center;
+    margin-top: 48px;
+}
+.sample h3 {
+    margin-bottom: 14px;
+}
+pre {
+    margin: 0;
+    padding: 20px;
+    background: var(--deep);
+    overflow-x: auto;
+}
+pre code {
+    overflow-wrap: normal;
+    white-space: pre;
+}
+pre i {
+    font-style: normal;
+    color: #ff8fa0;
+}
+pre b {
+    font-weight: 400;
+    color: #ffb347;
+}
+pre u {
+    text-decoration: none;
+    color: #5fd38d;
+}
+.run {
+    margin: 0;
+}
+.run canvas {
+    display: block;
+    width: 100%;
+    image-rendering: pixelated;
+    border: 12px solid #14151d;
+    touch-action: none;
+    cursor: grab;
+}
+.run figcaption {
+    margin-top: 12px;
+    color: var(--soft);
+}
+
+.start .wrap {
+    display: grid;
+    gap: 28px;
+}
+ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px;
+}
+.nb {
+    white-space: nowrap;
+}
+.start .wrap > p {
+    color: var(--cream);
+}
+
+/* Arcade */
+#arcade {
+    position: relative;
+    overflow: hidden;
+    min-height: calc(100vh - 60px);
+}
+#arcade > .wrap {
+    max-width: 1420px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    gap: 48px;
+    align-items: start;
+    padding-block: 28px 72px;
+}
+#machine {
+    max-width: max(480px, calc((100vh - 112px) * 292 / 304));
+}
+.idle {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 20px;
+    font:
+        15px/1 Mavee,
+        monospace;
+    color: #b9ccd0;
+}
+.idle img {
+    width: 108px;
+    height: 36px;
+}
+.boot .idle p {
+    visibility: hidden;
+}
+.boot .idle img {
+    animation: boot 0.7s steps(6);
+}
+@keyframes boot {
+    from {
+        clip-path: inset(0 0 100% 0);
+    }
+    to {
+        clip-path: inset(0);
+    }
+}
+
+.side {
+    display: grid;
+    gap: 18px;
+}
+.shelf {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.shelf a {
+    position: relative;
+    padding: 12px 8px 0;
+    border: 0;
+    background: none;
+    color: var(--cream);
+    font:
+        15px/1 Mavee,
+        monospace;
+    cursor: pointer;
+}
+.shelf img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: auto;
+    transition: transform 0.15s steps(3);
+}
+.shelf a:hover img,
+.shelf a:focus-visible img {
+    transform: translateY(-8px);
+}
+.shelf span {
+    display: grid;
+    place-items: center;
+    height: 32px;
+    margin-inline: -8px;
+    background: #a34a3c;
+    box-shadow:
+        inset 0 4px #d9694f,
+        0 6px #6b2c28;
+    white-space: nowrap;
+}
+.shelf a[aria-current] img {
+    visibility: hidden;
+}
+.shelf a[aria-current]::before {
+    content: "playing";
+}
+.shelf a[aria-current]::before,
+.shelf i {
+    position: absolute;
+    inset: 16px 14px 40px;
+    display: grid;
+    place-items: center;
+    border: 2px dashed #ffffff70;
+    color: var(--cream);
+    font:
+        15px/1.3 Mavee,
+        monospace;
+}
+.shelf a {
+    display: grid;
+    align-items: end;
+    text-decoration: none;
+    text-align: center;
+}
+.shelf a:hover i {
+    background: #ffffff20;
+}
+.demos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.demos a {
+    padding: 8px 4px 0;
+}
+.demos span {
+    margin-inline: -4px;
+    background: #0d444c;
+    box-shadow:
+        inset 0 4px #1f8088,
+        0 6px #082a30;
+}
+.demos a[aria-current]::before {
+    inset: 10px 6px 40px;
+}
+.side h2 {
+    font-size: 20px;
+}
+.extra {
+    display: grid;
+    gap: 8px;
+    padding: 20px 16px 26px;
+    background: var(--ink);
+}
+.now {
+    margin-top: 10px;
+    padding: 20px;
+    background: var(--ink);
+    display: grid;
+    gap: 12px;
+    min-height: 176px;
+    align-content: start;
+}
+.now h2 {
+    font-size: 20px;
+    line-height: 1.2;
+}
+.now p {
+    color: var(--soft);
+}
+.now p b {
+    color: var(--cream);
+    font-weight: 600;
+}
+.now .btn,
+.now button {
+    min-height: 44px;
+    padding-inline: 16px;
+}
+.ghost {
+    position: fixed;
+    z-index: 10;
+    margin: 0;
+    pointer-events: none;
+}
+
+body > footer {
+    position: relative;
+    background: var(--deep);
+    color: var(--soft);
+}
+footer .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 32px;
+    padding-block: 88px 32px;
+}
+footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+}
+footer nav a {
+    padding: 10px 0;
+}
+
+@media (max-width: 1079px) {
+    #arcade > .wrap {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+    #machine {
+        max-width: 600px;
+    }
+    .side {
+        width: 100%;
+        max-width: 640px;
+        margin: auto;
+    }
+    .now {
+        order: -1;
+        margin: 0;
+        min-height: 0;
+    }
+    .explore {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .tabs {
+        grid-template-columns: repeat(7, auto);
+        justify-content: start;
+    }
+    .tabs span {
+        display: none;
+    }
+    .row {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        gap: 32px;
+    }
+    ol {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 820px) {
+    .hero > .wrap,
+    .sample,
+    .row,
+    .card > .wrap {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+    }
+    .hero .machine {
+        max-width: 460px;
+    }
+    .pitch {
+        max-width: none;
+        padding-top: 0;
+    }
+    .card img {
+        max-width: 460px;
+    }
+    .cards,
+    .five {
+        grid-template-columns: 1fr 1fr;
+    }
+    .three {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    section > .wrap {
+        padding-block: 64px;
+    }
+}
+@media (max-width: 560px) {
+    h1,
+    h2 {
+        font-size: 30px;
+    }
+    header {
+        padding-inline: 12px;
+        gap: 4px;
+    }
+    header nav {
+        gap: 0;
+    }
+    header nav a {
+        padding-inline: 7px;
+        font-size: 14px;
+    }
+    .logo img {
+        width: 81px;
+        height: 27px;
+    }
+    .cmd {
+        gap: 8px;
+        padding-left: 12px;
+    }
+    .cmd button {
+        padding: 0 12px;
+    }
+    .cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .tabs {
+        display: flex;
+        flex-wrap: wrap;
+    }
+    .tabs button {
+        padding: 0 12px;
+    }
+    .items {
+        gap: 24px 20px;
+    }
+    #arcade > .wrap {
+        padding-top: 16px;
+    }
+    .demos {
+        grid-template-columns: 1fr 1fr;
+    }
+    .side h1 {
+        font-size: 20px;
+    }
+    .idle {
+        gap: 12px;
+    }
+}
+/* On a phone a game has more room on its own page, so that comes first */
+@media (pointer: coarse) {
+    .now .acts .alt {
+        order: -1;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cart,
+    .shelf img {
+        transition: none;
+    }
+    .boot .idle img {
+        animation: none;
+    }
+}
+
+.lost .wrap {
+    display: grid;
+    gap: 24px;
+    justify-items: start;
+    min-height: 50vh;
+    align-content: center;
+}

@@ -1,0 +1,16 @@
+---
+// What the home page's cabinet and the arcade's have in common. The slots hold what is on
+// the screen, and what only the arcade's has.
+---
+
+<img class="body" src="/art/cabinet.png" alt="" width="292" height="304" />
+<span class="sign">
+    <img src="/art/logo.svg" alt="" width="108" height="36" />
+</span>
+<div class="screen">
+    <slot />
+</div>
+<div class="slot">
+    <img class="cart" alt="" width="680" height="600" hidden />
+</div>
+<slot name="controls" />

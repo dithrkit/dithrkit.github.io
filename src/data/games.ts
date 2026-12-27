@@ -1,0 +1,101 @@
+export interface Game {
+    id: string;
+    title: string;
+    /** Its screen, as cart.json gives it: the cabinet scales by whole pixels of it */
+    width: number;
+    height: number;
+    text: string;
+    keys: string;
+    /** The picture for the home page, in public/screens */
+    picture: string;
+    /** A demo of the engine has a shelf of its own */
+    demo?: true;
+}
+
+export const GAMES: Game[] = [
+    {
+        id: "gravebell",
+        title: "Gravebell",
+        width: 480,
+        height: 270,
+        text: "The night will not end. Bury what rose from three open graves, and the Gravebell will toll in the dawn.",
+        keys: "Arrows or WASD walk, Z swings the spade, X rings the bell hammer.",
+        picture: "gravebell-title",
+    },
+    {
+        id: "ritekeeper",
+        title: "Ritekeeper",
+        width: 480,
+        height: 270,
+        text: "Hold out for ten minutes while the seal closes, and banish what comes through it.",
+        keys: "Arrows or WASD walk. The weapons fire by themselves.",
+        picture: "ritekeeper-hunt",
+    },
+    {
+        id: "cinderdeep",
+        title: "Cinderdeep",
+        width: 640,
+        height: 360,
+        text: "Go down eight floors for the Eternal Ember, then climb back out with it.",
+        keys: "Arrows or WASD move, a click travels, X explores, I opens the pack.",
+        picture: "cinderdeep-cover",
+    },
+    {
+        id: "keybreaker",
+        title: "Keybreaker",
+        width: 480,
+        height: 270,
+        text: "Learn to touch type by shooting ships apart, one letter at a time.",
+        keys: "Type the words on the ships. It needs a keyboard.",
+        picture: "keybreaker-flight",
+    },
+    {
+        id: "lamplighter",
+        title: "Lamplighter",
+        width: 320,
+        height: 180,
+        text: "Light every lamp in the cavern before your oil runs out. Moths are drawn to your light.",
+        keys: "Arrows, WASD or a drag walk, P pauses.",
+        picture: "lamplighter-cover",
+    },
+    {
+        id: "spritemark",
+        title: "Spritemark",
+        width: 320,
+        height: 180,
+        text: "A benchmark: how many sprites can your browser move at once?",
+        keys: "Click or press Space for more sprites.",
+        picture: "spritemark-cover",
+        demo: true,
+    },
+    {
+        id: "synth-demo",
+        title: "Synth Demo",
+        width: 320,
+        height: 180,
+        text: "Sounds made in code with the synth API.",
+        keys: "Up and down choose a sound, Z plays it.",
+        picture: "synth-demo-cover",
+        demo: true,
+    },
+    {
+        id: "touch-demo",
+        title: "Touch Demo",
+        width: 320,
+        height: 180,
+        text: "Every finger on the screen draws a trail of its own.",
+        keys: "Touch the screen with several fingers.",
+        picture: "touch-demo-cover",
+        demo: true,
+    },
+    {
+        id: "hello-world",
+        title: "Hello World",
+        width: 320,
+        height: 180,
+        text: "The smallest cart there is, to start from.",
+        keys: "Nothing to press.",
+        picture: "hello-world-cover",
+        demo: true,
+    },
+];
