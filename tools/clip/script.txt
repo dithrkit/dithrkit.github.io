@@ -1,0 +1,66 @@
+# The clip: draw a dog with the mirror on, run the game, collect the bones
+wait 1500
+size 800 500
+ctrl 3
+# sprite 1 on the sheet, then the pointer where the clip starts
+to 555 50 60
+click
+to 300 300 60
+wait 1200
+start
+wait 300
+# mirror
+to 188 203 350
+click
+# orange: ear, cheek, brow
+to 66 107 400
+click
+to 265 79 350
+down
+to 265 117 90
+to 227 117 90
+to 227 269 260
+to 265 269 90
+to 265 155 200
+to 303 155 90
+to 303 193 90
+up
+# white: blaze and muzzle
+to 142 81 400
+click
+to 341 155 350
+down
+to 341 231 130
+to 303 231 90
+to 303 269 90
+to 265 269 90
+to 265 307 90
+to 341 307 160
+to 303 307 90
+to 303 345 90
+up
+# dark blue: eye and nose
+to 66 55 400
+click
+to 265 193 350
+click
+to 341 269 250
+click
+# pink: tongue
+to 104 132 400
+click
+to 341 345 350
+click
+wait 350
+still poster.png
+# run
+to 368 11 500
+wait 100
+click
+to 780 474 350
+hold Right 950
+hold Down 860
+hold Right 1230
+hold Up 360
+wait 1500
+stop

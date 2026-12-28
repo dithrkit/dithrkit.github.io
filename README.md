@@ -24,6 +24,8 @@ npm run format   # before a commit
   Without a connection it shows the one in `src/data/release.json`
 - `public/art`, `carts`, `editor` and `screens`: pictures taken from the dithr repository, by
   `npm run sync -- ../path/to/dithr`. Don't edit them here
+- `tools/clip.mjs`: records the home page's clip, a scripted session in the real editor. Run it again
+  when the editor's look changes; it says at its top what it needs
 - `tools/cabinet.mjs`: draws the arcade cabinet
 - `tools/fonts.py`: turns dithr's Mavee font into the web fonts in `public/fonts`
 

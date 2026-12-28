@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 for (const path of [
     "/",
@@ -115,6 +115,60 @@ test("the pictures on the home page's cabinet can be paused", async ({ page }) =
     await page.mouse.move(0, 0);
     await page.clock.runFor(4000);
     await expect(shot).toHaveAttribute("src", "/screens/ritekeeper-title.png");
+});
+
+// The tests' Chromium cannot play the clip's format, so these stand in for its player
+async function countPlays(page: Page) {
+    await page.addInitScript(() => {
+        const media = HTMLMediaElement.prototype;
+        media.canPlayType = () => "probably";
+        media.play = function () {
+            this.dataset["now"] = "playing";
+            Object.defineProperty(this, "paused", { value: false, configurable: true });
+            return Promise.resolve();
+        };
+        media.pause = function () {
+            this.dataset["now"] = "paused";
+            Object.defineProperty(this, "paused", { value: true, configurable: true });
+        };
+    });
+    await page.goto("/");
+    return page.locator("#clip");
+}
+
+test("the editor's clip plays while it is on the screen, and can be paused", async ({ page }) => {
+    const clip = await countPlays(page);
+    await expect(clip).toHaveAttribute("data-now", "paused");
+    await clip.scrollIntoViewIfNeeded();
+    await expect(clip).toHaveAttribute("data-now", "playing");
+    await page.getByRole("button", { name: "Pause the clip" }).click();
+    await expect(clip).toHaveAttribute("data-now", "paused");
+    await page.getByRole("button", { name: "Play the clip" }).click();
+    await expect(clip).toHaveAttribute("data-now", "playing");
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    await expect(clip).toHaveAttribute("data-now", "paused");
+});
+
+test("the editor's clip waits for its button with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const clip = await countPlays(page);
+    await clip.scrollIntoViewIfNeeded();
+    const play = page.getByRole("button", { name: "Play the clip" });
+    await expect(play).toBeVisible();
+    await expect(clip).toHaveAttribute("data-now", "paused");
+    await play.click();
+    await expect(clip).toHaveAttribute("data-now", "playing");
+});
+
+test("the editor's clip and its picture are there", async ({ request }) => {
+    for (const [file, type] of [
+        ["clip.mp4", "video/mp4"],
+        ["clip.png", "image/png"],
+    ]) {
+        const answer = await request.get(`/editor/${file}`);
+        expect(answer.status()).toBe(200);
+        expect(answer.headers()["content-type"]).toBe(type);
+    }
 });
 
 test("the games on the home page fill their rows", async ({ page }) => {

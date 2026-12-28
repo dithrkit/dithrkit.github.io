@@ -343,7 +343,7 @@ header nav a[aria-current] {
 .show {
     position: relative;
 }
-#pause {
+.pause {
     position: absolute;
     right: 0;
     bottom: -44px;
@@ -358,7 +358,7 @@ header nav a[aria-current] {
     background: var(--ink);
     cursor: pointer;
 }
-#pause:hover {
+.pause:hover {
     background: var(--teal);
 }
 .pitch {
@@ -408,6 +408,40 @@ body > footer::before {
 }
 section[style*="--fade"] > .wrap:first-child {
     padding-top: 120px;
+}
+
+/* The clip is 800 by 500 of the editor's pixels, and 1600 by 1000 of its own */
+.clip > .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 808px);
+    gap: 40px;
+    align-items: center;
+    padding-bottom: 60px;
+}
+.clip .wrap > div {
+    display: grid;
+    gap: 20px;
+    justify-items: start;
+}
+.clip figure {
+    position: relative;
+    margin: 0 0 44px;
+}
+.clip video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 4px solid var(--cream);
+    background: var(--deep);
+}
+.clip .pause {
+    background: var(--teal);
+}
+.clip .pause:hover {
+    background: #1b7784;
+}
+.clip + .over > .wrap {
+    padding-top: 0;
 }
 
 .over .wrap,
@@ -888,6 +922,10 @@ footer nav a {
     #arcade > .wrap {
         grid-template-columns: minmax(0, 1fr);
         gap: 24px;
+    }
+    .clip > .wrap {
+        grid-template-columns: minmax(0, 808px);
+        gap: 32px;
     }
     #machine {
         max-width: 600px;

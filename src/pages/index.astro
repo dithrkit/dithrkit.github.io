@@ -57,6 +57,7 @@ const steps = [
                 </a>
                 <button
                     type="button"
+                    class="pause"
                     id="pause"
                     aria-label="Pause or go on with the pictures on the cabinet"
                     hidden
@@ -67,7 +68,39 @@ const steps = [
         </div>
     </section>
 
-    <section class="over ink" style={fade("sand", "ink")}>
+    <section class="clip ink" style={fade("sand", "ink")}>
+        <div class="wrap">
+            <div>
+                <h2>Draw it, then play it</h2>
+                <p>
+                    A dog in the Sprites tab, one press of Run, and it is out looking for bones.
+                    This is the real editor at its real speed.
+                </p>
+                <a class="btn" href="/docs/first-game/">
+                    Make a first game
+                </a>
+            </div>
+            <figure>
+                <video
+                    id="clip"
+                    src="/editor/clip.mp4"
+                    poster="/editor/clip.png"
+                    width="1600"
+                    height="1000"
+                    aria-label="In the editor's Sprites tab, a dog's face is drawn in four colors, both halves at once. Then Run is pressed, and the dog runs through a garden and collects six bones."
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                />
+                <button type="button" class="pause" id="clip-pause" hidden>
+                    Pause
+                </button>
+            </figure>
+        </div>
+    </section>
+
+    <section class="over ink">
         <div class="wrap">
             <h2>Everything a small game needs</h2>
             <div class="cards">
@@ -188,4 +221,5 @@ const steps = [
 
 <script>
     import "../scripts/home";
+    import "../scripts/clip";
 </script>
