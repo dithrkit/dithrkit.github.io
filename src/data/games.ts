@@ -54,7 +54,7 @@ export const GAMES: Game[] = [
         title: "Lamplighter",
         width: 480,
         height: 270,
-        text: "Light every lamp in the cavern before your oil runs out. Moths are drawn to your light.",
+        text: "Light every lamp before your oil runs out, through caverns that are new each time, down to the lair of the Moth Queen.",
         keys: "Arrows, WASD or a drag walk, P pauses.",
         picture: "lamplighter-cover",
     },
