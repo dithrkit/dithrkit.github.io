@@ -29,7 +29,7 @@ const GAMES = [
 const SCREENS = {
     gravebell: ["art/title", "art/village"],
     ritekeeper: ["title", "hunt"],
-    cinderdeep: ["explore"],
+    cinderdeep: ["redraw/title", "redraw/last-floor"],
     keybreaker: ["title", "flight"],
 };
 const EDITOR = [

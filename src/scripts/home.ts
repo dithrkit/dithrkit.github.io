@@ -17,7 +17,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")
 const SHOWS = [
     { id: "gravebell", title: "Gravebell", pictures: ["title", "village"] },
     { id: "ritekeeper", title: "Ritekeeper", pictures: ["title", "hunt"] },
-    { id: "cinderdeep", title: "Cinderdeep", pictures: ["cover", "explore"] },
+    { id: "cinderdeep", title: "Cinderdeep", pictures: ["title", "last-floor"] },
     { id: "keybreaker", title: "Keybreaker", pictures: ["title", "flight"] },
 ];
 const demo = find<HTMLAnchorElement>("#demo");
