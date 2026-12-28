@@ -1,7 +1,7 @@
 # dithrkit.com
 
-The website of [dithr](https://github.com/dithrkit/dithr), a fantasy console for pixel-art
-games in TypeScript: an overview, the editor's features, and an arcade where the example games
+The website of [dithr](https://github.com/dithrkit/dithr), a pixel-art game engine for
+TypeScript: an overview, the editor's features, and an arcade where the example games
 play in the browser.
 
 It is a static site, built with [Astro](https://astro.build/).
