@@ -52,8 +52,8 @@ export const GAMES: Game[] = [
     {
         id: "lamplighter",
         title: "Lamplighter",
-        width: 320,
-        height: 180,
+        width: 480,
+        height: 270,
         text: "Light every lamp in the cavern before your oil runs out. Moths are drawn to your light.",
         keys: "Arrows, WASD or a drag walk, P pauses.",
         picture: "lamplighter-cover",
