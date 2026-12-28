@@ -1,0 +1,51 @@
+---
+// The docs' side: the search, and every guide. Shown inside a fold on a small screen.
+import { API, SHELVES } from "../data/docs";
+import { docs } from "../lib/docs";
+import { release } from "../lib/release";
+
+interface Props {
+    /** The path of the page that is shown */
+    path: string;
+}
+const { path } = Astro.props;
+const has = new Set(docs.pages.map((page) => page.path));
+const spaces = docs.pages.filter((page) => page.about);
+const inApi = path === API || path.startsWith(`${API}/`);
+const mark = (one: string) => (one === path ? "page" : undefined);
+---
+
+<nav aria-label="Docs">
+    {SHELVES.map((shelf) => (
+        <>
+            <h2>{shelf.name}</h2>
+            <ul>
+                {shelf.guides
+                    .filter((guide) => has.has(guide.path))
+                    .map((guide) => (
+                        <li>
+                            <a href={`/docs/${guide.path}/`} aria-current={mark(guide.path)}>
+                                {guide.name}
+                            </a>
+                            {guide.path === API && inApi && (
+                                <ul class="spaces">
+                                    {spaces.map((page) => (
+                                        <li>
+                                            <a
+                                                href={`/docs/${page.path}/`}
+                                                aria-current={mark(page.path)}
+                                                title={page.about}
+                                            >
+                                                {page.title}
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </li>
+                    ))}
+            </ul>
+        </>
+    ))}
+    <p>For dithr {release.version}</p>
+</nav>

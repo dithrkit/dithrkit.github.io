@@ -17,7 +17,10 @@
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "6.0.0",
-    "astro": "7.5.3"
+    "astro": "7.5.3",
+    "github-slugger": "2.0.0",
+    "marked": "18.4.4",
+    "shiki": "4.8.2"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

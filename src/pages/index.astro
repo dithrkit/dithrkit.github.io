@@ -1,7 +1,7 @@
 ---
 import Cabinet from "../components/Cabinet.astro";
 import Command from "../components/Command.astro";
-import { CARDS, DOCS, REPO } from "../data/features";
+import { CARDS, REPO } from "../data/features";
 import { GAMES } from "../data/games";
 import Page from "../layouts/Page.astro";
 import { fade } from "../lib/fade";
@@ -175,10 +175,10 @@ const steps = [
                 change the API.
             </p>
             <div class="acts">
-                <a class="btn" href={`${DOCS}/first-game.md`}>
+                <a class="btn" href="/docs/first-game/">
                     Build a first game, step by step
                 </a>
-                <a class="btn alt" href={`${DOCS}/api-reference.md`}>
+                <a class="btn alt" href="/docs/api/">
                     API reference
                 </a>
             </div>

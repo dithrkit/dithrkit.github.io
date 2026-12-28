@@ -1,0 +1,23 @@
+---
+// The docs' search. Its words and its links come from /docs/search.json, on first use.
+---
+
+<search class="search">
+    <label for="search">Search the docs</label>
+    <input
+        id="search"
+        type="search"
+        placeholder="Search the docs"
+        autocomplete="off"
+        spellcheck="false"
+        aria-controls="found"
+    />
+    <div id="found" hidden>
+        <p role="status"></p>
+        <ol></ol>
+    </div>
+</search>
+
+<script>
+    import "../scripts/search";
+</script>

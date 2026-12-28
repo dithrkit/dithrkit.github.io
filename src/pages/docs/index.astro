@@ -1,0 +1,72 @@
+---
+import DocsNav from "../../components/DocsNav.astro";
+import Search from "../../components/Search.astro";
+import { API, SHELVES } from "../../data/docs";
+import Page from "../../layouts/Page.astro";
+import { docs } from "../../lib/docs";
+
+const has = new Set(docs.pages.map((page) => page.path));
+const shelves = SHELVES.map(({ name, guides }) => ({
+    name,
+    guides: guides.filter((guide) => has.has(guide.path)),
+}));
+const [start, ...rest] = shelves;
+const covers: Record<string, string> = {
+    "getting-started": "/editor/code.png",
+    "first-game": "/docs/img/first-game/game.png",
+};
+const spaces = docs.pages.filter((page) => page.about);
+---
+
+<Page
+    title="dithr docs"
+    description="Learn dithr: a first game step by step, a guide to the editor, every function of the API, the cart format and the command line."
+    page="docs"
+    last="ink"
+>
+    <div class="wrap">
+        <aside>
+            <DocsNav path="" />
+        </aside>
+        <div class="front">
+            <h1>Docs</h1>
+            <Search />
+            <div class="starts">
+                {start!.guides.map((guide) => (
+                    <a href={`/docs/${guide.path}/`}>
+                        <img src={covers[guide.path]} alt="" />
+                        <b>{guide.name}</b>
+                        <span>{guide.text}</span>
+                    </a>
+                ))}
+            </div>
+            {rest.map(({ name, guides }) => (
+                <section>
+                    <h2>{name}</h2>
+                    <ul class="guides">
+                        {guides.map((guide) => (
+                            <li>
+                                <a href={`/docs/${guide.path}/`}>
+                                    <b>{guide.name}</b>
+                                    <span>{guide.text}</span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                    {guides.some((guide) => guide.path === API) && (
+                        <ul class="tiles">
+                            {spaces.map((page) => (
+                                <li>
+                                    <a href={`/docs/${page.path}/`}>
+                                        <code>{page.title}</code>
+                                        <span>{page.about}</span>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            ))}
+        </div>
+    </div>
+</Page>

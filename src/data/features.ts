@@ -1,7 +1,6 @@
 import type { Field } from "../lib/fade";
 
 export const REPO = "https://github.com/dithrkit/dithr";
-export const DOCS = `${REPO}/blob/main/docs`;
 
 export interface Card {
     id: string;

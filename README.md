@@ -17,6 +17,8 @@ npm run format   # before a commit
 ## Where things are
 
 - `src/data/`: the games on the shelf, and the texts of the features
+- `src/lib/docs.ts`: makes the pages under `/docs/` from the guides of dithr's newest release, and
+  `src/data/docs.ts` lists them. The guides themselves are in the dithr repository
 - `src/pages/`: the pages. `src/scripts/` has what moves on them
 - `src/lib/release.ts`: looks up dithr's newest release when the site is built, for "What's new".
   Without a connection it shows the one in `src/data/release.json`
@@ -24,6 +26,19 @@ npm run format   # before a commit
   `npm run sync -- ../path/to/dithr`. Don't edit them here
 - `tools/cabinet.mjs`: draws the arcade cabinet
 - `tools/fonts.py`: turns dithr's Mavee font into the web fonts in `public/fonts`
+
+## The docs
+
+A build takes the guides from the tag of dithr's newest release, so they say what `npm create` gives,
+and keeps them in `node_modules/.cache/dithr-docs`. To see the ones of a checkout, unreleased changes
+included:
+
+```bash
+DITHR_DOCS=../path/to/dithr npm run dev
+```
+
+To add a guide, list it in `src/data/docs.ts`. It can be listed before the release that has it: until
+then it is left out.
 
 ## The games
 

@@ -1,0 +1,93 @@
+---
+import type { GetStaticPaths } from "astro";
+import DocsNav from "../../components/DocsNav.astro";
+import Search from "../../components/Search.astro";
+import Page from "../../layouts/Page.astro";
+import { docs, type DocPage } from "../../lib/docs";
+
+export const getStaticPaths = (() =>
+    docs.pages.map((page, i) => ({
+        params: { path: page.path },
+        props: { page, before: docs.pages[i - 1], after: docs.pages[i + 1] },
+    }))) satisfies GetStaticPaths;
+
+interface Props {
+    page: DocPage;
+    before: DocPage | undefined;
+    after: DocPage | undefined;
+}
+const { page, before, after } = Astro.props;
+const headings = page.headings.filter(({ depth }) => depth === 2 || depth === 3);
+const nameOf = (one: DocPage) => (one.about ? one.title : one.guide.name);
+---
+
+<Page
+    title={`${page.about ? `${page.title}: ${page.about}` : page.title} – dithr docs`}
+    description={page.description}
+    page="docs"
+    last="ink"
+>
+    <div class="wrap">
+        <aside>
+            <Search />
+            <DocsNav path={page.path} />
+        </aside>
+        <details class="fold">
+            <summary>All docs</summary>
+            <DocsNav path={page.path} />
+        </details>
+        <article>
+            <h1>{page.about ? <code>{page.title}</code> : page.title}</h1>
+            {page.about && <p class="about">{page.about}</p>}
+            {headings.length > 1 && (
+                <details class="fold here">
+                    <summary>On this page</summary>
+                    <ul>
+                        {headings
+                            .filter(({ depth }) => depth === 2)
+                            .map(({ id, text }) => (
+                                <li>
+                                    <a href={`#${id}`}>{text}</a>
+                                </li>
+                            ))}
+                    </ul>
+                </details>
+            )}
+            <div class="text" set:html={page.html} />
+            <div class="ends">
+                {before && (
+                    <a href={`/docs/${before.path}/`} rel="prev">
+                        <span>Before</span>
+                        <b>{nameOf(before)}</b>
+                    </a>
+                )}
+                {after && (
+                    <a href={`/docs/${after.path}/`} rel="next">
+                        <span>Next</span>
+                        <b>{nameOf(after)}</b>
+                    </a>
+                )}
+            </div>
+            <p class="source">
+                <a href={page.source}>See this page's source on GitHub</a>
+            </p>
+        </article>
+        {headings.length > 1 && (
+            <nav class="contents" aria-label="On this page">
+                <h2>On this page</h2>
+                <ul>
+                    {headings.map(({ id, text, depth }) => (
+                        <li class:list={{ sub: depth === 3 }}>
+                            <a href={`#${id}`}>{text}</a>
+                        </li>
+                    ))}
+                </ul>
+            </nav>
+        )}
+    </div>
+</Page>
+
+<script>
+    import "../../scripts/copy";
+    import "../../scripts/contents";
+</script>

@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 
-for (const path of ["/", "/features/", "/arcade/", "/404.html"]) {
+for (const path of [
+    "/",
+    "/features/",
+    "/arcade/",
+    "/404.html",
+    "/docs/",
+    "/docs/editor/",
+    "/docs/cart-format/",
+    "/docs/api/gfx/",
+]) {
     for (const width of [360, 760, 1440]) {
         test(`${path} fits a window ${width} wide and has all its files`, async ({ page }) => {
             const wrong: string[] = [];
@@ -85,7 +94,7 @@ test("search engines may read the site, and find its pages", async ({ request })
     expect(robots).not.toContain("Disallow");
     expect(robots).toContain("Sitemap: https://dithrkit.com/sitemap.xml");
     const sitemap = await (await request.get("/sitemap.xml")).text();
-    for (const path of ["/", "/features/", "/arcade/", "/dithr/gravebell/"]) {
+    for (const path of ["/", "/features/", "/arcade/", "/docs/api/gfx/", "/dithr/gravebell/"]) {
         expect(sitemap).toContain(`<loc>https://dithrkit.com${path}</loc>`);
     }
 });

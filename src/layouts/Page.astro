@@ -1,13 +1,13 @@
 ---
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "../styles/site.css";
-import { DOCS, REPO } from "../data/features";
+import { REPO } from "../data/features";
 import { fade, type Field } from "../lib/fade";
 
 interface Props {
     title: string;
     description: string;
-    page: "home" | "features" | "arcade" | "lost";
+    page: "home" | "features" | "arcade" | "docs" | "lost";
     /** The color the page ends in, which the footer fades from */
     last: Field;
 }
@@ -48,7 +48,9 @@ const picture = new URL("/social.png", Astro.site);
                 <a href="/arcade/" aria-current={page === "arcade" ? "page" : undefined}>
                     Arcade
                 </a>
-                <a href={`${DOCS}/getting-started.md`}>Docs</a>
+                <a href="/docs/" aria-current={page === "docs" ? "page" : undefined}>
+                    Docs
+                </a>
                 <a href={REPO}>GitHub</a>
             </nav>
         </header>
@@ -67,7 +69,7 @@ const picture = new URL("/social.png", Astro.site);
                 <nav aria-label="Footer">
                     <a href={REPO}>GitHub</a>
                     <a href="https://www.npmjs.com/package/@dithrkit/sdk">npm</a>
-                    <a href={`${DOCS}/editor.md`}>Editor guide</a>
+                    <a href="/docs/editor/">Editor guide</a>
                     <a href={`${REPO}/blob/main/CHANGELOG.md`}>Changelog</a>
                 </nav>
             </div>
