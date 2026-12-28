@@ -79,3 +79,13 @@ test("a command can be copied", async ({ page, context }) => {
         "npm create @dithrkit my-game",
     );
 });
+
+test("search engines may read the site, and find its pages", async ({ request }) => {
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).not.toContain("Disallow");
+    expect(robots).toContain("Sitemap: https://dithrkit.com/sitemap.xml");
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    for (const path of ["/", "/features/", "/arcade/", "/dithr/gravebell/"]) {
+        expect(sitemap).toContain(`<loc>https://dithrkit.com${path}</loc>`);
+    }
+});
