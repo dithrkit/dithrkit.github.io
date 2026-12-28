@@ -20,10 +20,19 @@ const SHOWS = [
     { id: "cinderdeep", title: "Cinderdeep", pictures: ["title", "last-floor"] },
     { id: "keybreaker", title: "Keybreaker", pictures: ["title", "flight"] },
     { id: "knavefall", title: "Knavefall", pictures: ["title", "table"] },
+    { id: "lamplighter", title: "Lamplighter", pictures: ["cover", "cavern"] },
 ];
 const demo = find<HTMLAnchorElement>("#demo");
 const cart = find<HTMLImageElement>(".cart", demo);
 const picture = find<HTMLImageElement>(".shot", demo);
+const pause = find<HTMLButtonElement>("#pause");
+let paused = false;
+pause.hidden = calm.matches;
+calm.addEventListener("change", () => (pause.hidden = calm.matches));
+pause.addEventListener("click", () => {
+    paused = !paused;
+    pause.textContent = paused ? "Go on" : "Pause";
+});
 
 function show(turn: number): void {
     const { id, title, pictures } = SHOWS[turn >> 1]!;
@@ -39,7 +48,7 @@ let turn = 0;
 show(turn);
 drawScene(demo);
 setInterval(async () => {
-    if (calm.matches || document.hidden || demo.matches(":hover, :focus")) return;
+    if (paused || calm.matches || document.hidden || demo.matches(":hover, :focus")) return;
     turn = (turn + 1) % (SHOWS.length * 2);
     if (turn % 2 === 0) {
         picture.hidden = true;

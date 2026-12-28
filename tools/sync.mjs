@@ -33,6 +33,7 @@ const SCREENS = {
     cinderdeep: ["redraw/title", "redraw/last-floor"],
     keybreaker: ["title", "flight"],
     knavefall: ["title", "table"],
+    lamplighter: ["cavern"],
 };
 const EDITOR = [
     "code",

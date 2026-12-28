@@ -7,10 +7,13 @@ interface Props {
 }
 ---
 
-{Astro.props.games.map(({ id, title }) => (
+{Astro.props.games.map(({ id, title, text, touch }) => (
     // Without the script each goes to the game's own page
     <a href={`${GAMES_URL}${id}/`} data-game={id}>
         <img src={`/carts/${id}.png`} alt="" width="680" height="600" />
         <span>{title}</span>
+        <small>
+            {text} <b>{touch}</b>
+        </small>
     </a>
 ))}

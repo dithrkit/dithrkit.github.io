@@ -89,3 +89,33 @@ test("search engines may read the site, and find its pages", async ({ request })
         expect(sitemap).toContain(`<loc>https://dithrkit.com${path}</loc>`);
     }
 });
+
+test("the pictures on the home page's cabinet can be paused", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/");
+    const shot = page.locator("#demo .shot");
+    await expect(shot).toHaveAttribute("src", "/screens/gravebell-title.png");
+    await page.clock.runFor(3300);
+    await expect(shot).toHaveAttribute("src", "/screens/gravebell-village.png");
+    await page.locator("#pause").click();
+    await page.mouse.move(0, 0);
+    await page.clock.runFor(10_000);
+    await expect(shot).toHaveAttribute("src", "/screens/gravebell-village.png");
+    await page.locator("#pause").click();
+    await page.locator("#pause").blur();
+    await page.mouse.move(0, 0);
+    await page.clock.runFor(4000);
+    await expect(shot).toHaveAttribute("src", "/screens/ritekeeper-title.png");
+});
+
+test("the games on the home page fill their rows", async ({ page }) => {
+    for (const width of [360, 760, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/");
+        const [grid, last] = await page.evaluate(() => {
+            const made = document.querySelector(".made")!;
+            return [made, made.lastElementChild!].map((e) => e.getBoundingClientRect().right);
+        });
+        expect(last).toBeCloseTo(grid!, 0);
+    }
+});

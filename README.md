@@ -39,6 +39,10 @@ To add a game, deploy it from the dithr repository, add it to `src/data/games.ts
 A push to `main` builds and tests the site. It is deployed too once GitHub Pages is on, with
 GitHub Actions as its source, and the repository has an Actions variable `DEPLOY` that is `true`.
 
+Each day at 9:17 UTC it is also built and deployed once more, so that "What's new" follows a release of
+dithr within a day. To have it at once, run the Site workflow by hand. GitHub turns the daily
+run off after 60 days without a commit here.
+
 Set the custom domain only after its DNS points to GitHub. From that moment
 `dithrkit.github.io` sends every visitor to the domain, those of the games included.
 

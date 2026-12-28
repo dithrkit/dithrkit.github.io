@@ -340,6 +340,27 @@ header nav a[aria-current] {
 .hero .machine {
     max-width: 540px;
 }
+.show {
+    position: relative;
+}
+#pause {
+    position: absolute;
+    right: 0;
+    bottom: -44px;
+    min-width: 76px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    font:
+        15px/1 Mavee,
+        monospace;
+    color: var(--cream);
+    background: var(--ink);
+    cursor: pointer;
+}
+#pause:hover {
+    background: var(--teal);
+}
 .pitch {
     display: grid;
     gap: 22px;
@@ -398,7 +419,7 @@ section[style*="--fade"] > .wrap:first-child {
     justify-items: start;
 }
 .cards,
-.five,
+.made,
 .three {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -406,14 +427,14 @@ section[style*="--fade"] > .wrap:first-child {
     width: 100%;
 }
 .cards a,
-.five a {
+.made a {
     display: grid;
     gap: 8px;
     align-content: start;
     text-decoration: none;
 }
 .cards b,
-.five b {
+.made b {
     font:
         400 20px/1.2 MaveeXL,
         monospace;
@@ -436,13 +457,10 @@ img.fill {
     object-fit: cover;
 }
 .cards a:hover img,
-.five a:hover img {
+.made a:hover img {
     border-color: var(--coral);
 }
-.five {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.five img {
+.made img {
     display: block;
     width: 100%;
     aspect-ratio: 16/9;
@@ -450,11 +468,11 @@ img.fill {
     image-rendering: pixelated;
     border: 4px solid var(--ink);
 }
-.five a:first-child {
+.made a:first-child {
     grid-column: span 2;
     grid-row: span 2;
 }
-.five a:not(:first-child) span {
+.made a:not(:first-child) span {
     display: none;
 }
 .three h3,
@@ -731,6 +749,18 @@ ol {
         0 6px #6b2c28;
     white-space: nowrap;
 }
+.shelf small {
+    display: none;
+    font:
+        15px/1.4 "Atkinson Hyperlegible Next Variable",
+        system-ui,
+        sans-serif;
+    color: var(--soft);
+}
+.shelf small b {
+    font-weight: 600;
+    color: var(--cream);
+}
 .shelf a[aria-current] img {
     visibility: hidden;
 }
@@ -812,6 +842,18 @@ ol {
 .now button {
     min-height: 44px;
     padding-inline: 16px;
+}
+.now .plain {
+    color: var(--cream);
+    background: var(--teal);
+    box-shadow: inset 0 -4px #0d444c;
+}
+.now .plain:hover {
+    background: #1b7784;
+}
+.code {
+    padding: 0 4px;
+    color: var(--soft);
 }
 .ghost {
     position: fixed;
@@ -897,8 +939,16 @@ footer nav a {
         max-width: 460px;
     }
     .cards,
-    .five {
+    .made {
         grid-template-columns: 1fr 1fr;
+    }
+    /* Six of one size fill the rows */
+    .made a:first-child {
+        grid-column: auto;
+        grid-row: auto;
+    }
+    .made a:first-child span {
+        display: none;
     }
     .three {
         grid-template-columns: minmax(0, 1fr);
@@ -960,10 +1010,54 @@ footer nav a {
         gap: 12px;
     }
 }
-/* On a phone a game has more room on its own page, so that comes first */
+/* On a phone or tablet a cartridge opens the game's own page, so the cabinet has nothing to
+   do, and the shelf is a list that says how each game plays without keys */
 @media (pointer: coarse) {
-    .now .acts .alt {
-        order: -1;
+    #machine,
+    .now {
+        display: none;
+    }
+    #arcade > .wrap {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .side {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+    }
+    #arcade .shelf {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+        gap: 12px 20px;
+    }
+    #arcade .shelf a[data-game] {
+        grid-template: auto 1fr / 112px minmax(0, 1fr);
+        gap: 6px 16px;
+        padding: 12px;
+        text-align: left;
+        background: var(--ink);
+    }
+    .shelf a[data-game] img {
+        grid-row: span 2;
+        align-self: center;
+    }
+    .shelf a[data-game] span {
+        display: block;
+        height: auto;
+        margin: 0;
+        font:
+            400 20px/1.2 MaveeXL,
+            monospace;
+        background: none;
+        box-shadow: none;
+    }
+    .shelf small {
+        display: block;
+        align-self: start;
+    }
+    #arcade .extra {
+        padding: 0;
+        margin-top: 12px;
+        background: none;
     }
 }
 @media (prefers-reduced-motion: reduce) {

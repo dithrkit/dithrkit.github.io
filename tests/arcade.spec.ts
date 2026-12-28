@@ -131,3 +131,45 @@ test("without the script the shelf links to the games' own pages", async ({ brow
     }
     await context.close();
 });
+
+test("the link of the game that plays can be copied, and its code is a click away", async ({
+    page,
+    context,
+    baseURL,
+}) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/arcade/#synth-demo");
+    await plays(page, "synth-demo");
+    await page.getByRole("button", { name: "Copy link" }).click();
+    await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        `${baseURL}/dithr/synth-demo/`,
+    );
+    await expect(page.getByRole("link", { name: "See how it's made" })).toHaveAttribute(
+        "href",
+        "https://github.com/dithrkit/dithr/tree/main/examples/synth_demo",
+    );
+});
+
+test.describe("on a phone", () => {
+    test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+
+    test("a tap opens the game's own page, and back leads to the shelf", async ({ page }) => {
+        await page.goto("/arcade/");
+        await expect(page.locator("#machine")).toBeHidden();
+        await expect(onShelf(page, "gravebell")).toContainText("tap Z and X");
+        await onShelf(page, "gravebell").tap();
+        await expect(page).toHaveURL(/\/dithr\/gravebell\/$/);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/arcade\/$/);
+        await expect(onShelf(page, "gravebell")).toBeVisible();
+    });
+
+    test("a link that brings a cartridge along goes to its page too", async ({ page }) => {
+        await page.goto("/");
+        await page.locator(".made a").nth(1).tap();
+        await expect(page).toHaveURL(/\/dithr\/ritekeeper\/$/);
+        await page.goBack();
+        await expect(page).toHaveURL(/:\d+\/$/);
+    });
+});

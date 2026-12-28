@@ -47,7 +47,7 @@ export const CARDS: Card[] = [
         title: "Testing",
         text: "Press F5 to play. Change the game while it runs, or step through it frame by frame.",
         image: "/editor/game-paused.png",
-        at: "-150px -10px",
+        at: "-20px -170px",
     },
     {
         id: "export",
@@ -77,6 +77,8 @@ export interface Group {
     image: string;
     alt: string;
     at?: string;
+    /** The frame's height in pixels, for a picture that needs more than the others */
+    height?: number;
     /** Each a name and one sentence, which may hold <code> */
     items: [string, string][];
 }
@@ -152,7 +154,8 @@ export const GROUPS: Group[] = [
         lead: "The game plays in the editor, and takes your changes as it runs.",
         image: "/editor/game-paused.png",
         alt: "The game paused on the Game tab",
-        at: "-150px 0",
+        at: "0 0",
+        height: 380,
         items: [
             [
                 "Live changes",

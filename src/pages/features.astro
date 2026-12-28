@@ -80,7 +80,7 @@ const sample = `<i>let</i> x = <b>160</b>;
                     <img
                         class:list={{ fill: !group.at }}
                         src={group.image}
-                        style={`object-position:${group.at ?? "50% 0"}`}
+                        style={`object-position:${group.at ?? "50% 0"}${group.height ? `;height:${group.height}px` : ""}`}
                         alt={group.alt}
                         loading="lazy"
                     />
@@ -123,7 +123,7 @@ const sample = `<i>let</i> x = <b>160</b>;
             <h2>Ready to start?</h2>
             <div class="acts">
                 <a class="btn" href="/#start">
-                    Start a game
+                    Make a game
                 </a>
                 <a class="btn alt" href={`${DOCS}/editor.md`}>
                     Read the editor guide

@@ -34,26 +34,36 @@ const steps = [
                 </p>
                 <div class="acts">
                     <a class="btn" href="#start">
-                        Start a game
+                        Make a game
                     </a>
-                    <a class="btn alt" href="/features/">
-                        See the features
+                    <a class="btn alt" href="/arcade/">
+                        Play the arcade
                     </a>
                 </div>
                 <p class="small">
                     Version {release.version}, MIT licensed. <a href="#new">What's new</a>
                 </p>
             </div>
-            <a
-                class="machine"
-                id="demo"
-                href={`/arcade/#${games[0]!.id}`}
-                aria-label="Play the game on the screen"
-            >
-                <Cabinet>
-                    <img class="shot" src="/screens/gravebell-title.png" alt="" />
-                </Cabinet>
-            </a>
+            <div class="show">
+                <a
+                    class="machine"
+                    id="demo"
+                    href={`/arcade/#${games[0]!.id}`}
+                    aria-label="Play the game on the screen"
+                >
+                    <Cabinet>
+                        <img class="shot" src="/screens/gravebell-title.png" alt="" />
+                    </Cabinet>
+                </a>
+                <button
+                    type="button"
+                    id="pause"
+                    aria-label="Pause or go on with the pictures on the cabinet"
+                    hidden
+                >
+                    Pause
+                </button>
+            </div>
         </div>
     </section>
 
@@ -84,7 +94,7 @@ const steps = [
     <section class="games teal" style={fade("ink", "teal")}>
         <div class="wrap">
             <h2>Made with dithr</h2>
-            <div class="five">
+            <div class="made">
                 {games.map((game) => (
                     <a href={`/arcade/#${game.id}`}>
                         <img src={`/screens/${game.picture}.png`} alt="" loading="lazy" />

@@ -98,10 +98,13 @@ function room(cabinet: HTMLElement, canvas: HTMLElement): Scene {
     const pile = rgb("#271a45");
     const skirting = rgb("#0b0815");
     const marks = [CORAL, AQUA, AMBER];
-    return (_width, _height, scale) => {
-        const at = place(cabinet, canvas, scale);
-        const middle = at.top + at.height * 0.42;
-        const floor = Math.round(at.top + at.height * 0.96);
+    return (width, height, scale) => {
+        // On a phone there is no cabinet: a light over the shelf, and the carpet at the end
+        const at = cabinet.clientWidth
+            ? place(cabinet, canvas, scale)
+            : { x: width / 2, top: 0, width: Math.max(width, 240), height: height - 60 / scale };
+        const middle = cabinet.clientWidth ? at.top + at.height * 0.42 : 0;
+        const floor = Math.round(at.top + at.height * (cabinet.clientWidth ? 0.96 : 1));
         return (x, y) => {
             if (y < floor) {
                 if (y > floor - 5) return skirting;

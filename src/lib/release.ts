@@ -20,6 +20,8 @@ async function newest(): Promise<Release> {
 
 /** dithr's newest release, looked up when the site is built. Without it, the saved one. */
 export const release: Release = await newest().catch((error: unknown) => {
+    // A build of its own accord only runs for a newer release: better none than an older page
+    if (process.env["RELEASE_NEEDED"] === "true") throw error;
     console.warn("The newest release could not be read, so the saved one is shown:", error);
     return saved;
 });

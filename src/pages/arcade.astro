@@ -1,6 +1,7 @@
 ---
 import Cabinet from "../components/Cabinet.astro";
 import Shelf from "../components/Shelf.astro";
+import { REPO } from "../data/features";
 import { GAMES } from "../data/games";
 import Page from "../layouts/Page.astro";
 ---
@@ -50,6 +51,10 @@ import Page from "../layouts/Page.astro";
                     <Shelf games={GAMES.filter((game) => game.demo)} />
                 </div>
             </div>
+            <p class="code">
+                Every game here is an example you can learn from.{" "}
+                <a href={`${REPO}/tree/main/examples`}>Read their code</a>
+            </p>
         </div>
     </div>
 </Page>

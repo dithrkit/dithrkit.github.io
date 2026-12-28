@@ -1,4 +1,4 @@
-import { GAMES, type Game } from "../data/games";
+import { GAMES, sourceOf, type Game } from "../data/games";
 import { GAMES_URL } from "../lib/games-url";
 import { drawScene } from "./scenes";
 import { calm, find, setSign, wait } from "./util";
@@ -15,6 +15,9 @@ const label = find("p", idle);
 const ejector = find<HTMLButtonElement>("#eject");
 const now = find("#now");
 const empty = now.innerHTML;
+
+/** On a phone or tablet the cabinet's screen is small, so a game opens on its own page */
+const handheld = matchMedia("(pointer: coarse)");
 
 let inside: Game | null = null;
 let frame: HTMLIFrameElement | null = null;
@@ -62,7 +65,6 @@ function describe(game: Game | null): void {
     keys.append(Object.assign(document.createElement("b"), { textContent: game.keys }));
     const acts = document.createElement("div");
     acts.className = "acts";
-    // An iPhone gives a page no fullscreen: the game's own page has more room there
     if (document.fullscreenEnabled) {
         acts.append(
             button("Fullscreen", () => {
@@ -75,7 +77,23 @@ function describe(game: Game | null): void {
     own.className = "btn alt";
     own.href = page(game);
     own.textContent = "Open its own page";
-    acts.append(own);
+    // Its own page, as a preview of that link shows the game
+    const share = button("Copy link", async () => {
+        try {
+            await navigator.clipboard.writeText(new URL(page(game), location.href).href);
+            share.textContent = "Copied";
+        } catch {
+            location.assign(page(game));
+            return;
+        }
+        setTimeout(() => (share.textContent = "Copy link"), 1600);
+    });
+    share.className = "plain";
+    const source = document.createElement("a");
+    source.className = "btn plain";
+    source.href = sourceOf(game);
+    source.textContent = "See how it's made";
+    acts.append(own, share, source);
     now.replaceChildren(title, text, keys, acts);
 }
 
@@ -177,6 +195,10 @@ async function insert(game: Game): Promise<void> {
 /** The address says which cartridge is in, so that a link can bring one along. */
 function follow(): void {
     const game = GAMES.find(({ id }) => id === location.hash.slice(1));
+    if (game && handheld.matches) {
+        location.replace(page(game));
+        return;
+    }
     if (game) {
         if (game !== inside || !frame) void insert(game);
         return;
@@ -189,6 +211,7 @@ for (const place of document.querySelectorAll<HTMLAnchorElement>("[data-game]"))
     place.addEventListener("click", (event) => {
         // A click that opens a tab still goes to the game's own page
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (handheld.matches) return;
         event.preventDefault();
         if (machine.getBoundingClientRect().top < 60) scrollTo({ top: 0 });
         const hash = `#${place.dataset["game"]}`;
