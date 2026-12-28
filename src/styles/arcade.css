@@ -83,6 +83,16 @@
     display: block !important;
     visibility: hidden;
 }
+/* The frame of a monitor over the edges of the game, with its glass left open */
+.monitor {
+    position: absolute;
+    display: none;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+.stage.crt:not([data-state="pick"]) .monitor {
+    display: block;
+}
 /* Beside a game that keeps its shape, its own picture goes on, darkened */
 [data-state="load"] .still,
 [data-state="play"] .still {
@@ -340,6 +350,28 @@
 }
 .bar > .out:hover {
     background: #ff8f7a;
+}
+/* With a lamp that is lit while the monitor is there */
+#crt {
+    grid-auto-flow: column;
+    gap: 10px;
+}
+#crt::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    background: var(--ink);
+    box-shadow: 0 0 0 2px var(--ink);
+}
+#crt[aria-pressed="true"]::before {
+    background: var(--peach);
+}
+.bar > #crt span span {
+    display: none;
+}
+#more #crt::before {
+    margin-left: 2px;
+    box-shadow: 0 0 0 2px var(--teal);
 }
 #more {
     flex: none;

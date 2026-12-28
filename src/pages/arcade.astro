@@ -26,6 +26,7 @@ const [first] = GAMES;
                     Play
                 </a>
             </div>
+            <canvas class="monitor" id="monitor" aria-hidden="true"></canvas>
             <p class="wait">Loading</p>
             <p class="turned">
                 <svg
@@ -53,6 +54,11 @@ const [first] = GAMES;
                 <b id="title"></b>
                 <span id="keys"></span>
             </div>
+            <button type="button" id="crt" aria-label="CRT screen" aria-pressed="false">
+                <span>
+                    CRT<span> screen</span>
+                </span>
+            </button>
             <button type="button" id="full" aria-label="Fullscreen">
                 <svg
                     viewBox="0 0 10 10"

@@ -46,7 +46,9 @@ then it is left out.
 
 The games are not in this repository. dithr's own Pages workflow deploys them to
 `/dithr/<game>/`, which is on the same domain as this site, and the arcade shows those pages in
-its stage. Both need to stay on one domain: a player's saves belong to it.
+its stage. Both need to stay on one domain: a player's saves belong to it, and the arcade's CRT
+screen (`src/scripts/crt.ts`) reads the game's picture. `npm run dev` passes `/dithr/` on to the
+live site.
 
 To add a game, deploy it from the dithr repository, add it to `src/data/games.ts` and to
 `tools/sync.mjs`, and run `npm run sync`.

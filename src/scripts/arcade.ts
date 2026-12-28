@@ -1,6 +1,8 @@
 import { GAMES, sourceOf, type Game } from "../data/games";
 import { over } from "../lib/dither";
 import { GAMES_URL } from "../lib/games-url";
+import { bendScreen, canBend, hasStarted } from "./crt";
+import { drawMonitor, type Box } from "./monitor";
 import { calm, find } from "./util";
 
 const FLIGHT = 420; // from the shelf to the bar
@@ -19,6 +21,8 @@ const full = find<HTMLButtonElement>("#full");
 const leave = find<HTMLButtonElement>("#leave");
 const more = find<HTMLDetailsElement>("#more");
 const share = find<HTMLButtonElement>("#share");
+const monitor = find<HTMLCanvasElement>("#monitor");
+const crt = find<HTMLButtonElement>("#crt");
 const places = [...track.querySelectorAll<HTMLAnchorElement>("[data-game]")];
 const touch = matchMedia("(pointer: coarse)");
 
@@ -27,6 +31,8 @@ let inside: Game | null = null;
 let frame: HTMLIFrameElement | null = null;
 /** Counts what the visitor asked for, so that a game on its way gives up for a newer one */
 let job = 0;
+/** Takes the bent screen off the game that plays */
+let flatten: (() => void) | null = null;
 
 const page = (game: Game): string => `${GAMES_URL}${game.id}/`;
 const gameOf = (place: HTMLElement): Game => GAMES.find(({ id }) => id === place.dataset["game"])!;
@@ -74,28 +80,76 @@ function drawScrim(): void {
 }
 
 /**
- * A game that fills gets all of the glass. Any other gets the largest box of its shape, on
- * a page of whole screen pixels for each of its own that is scaled down to that box.
+ * The largest box of the game's shape on the stage, or the glass of the monitor on it, which
+ * takes any shape for a game that fills.
+ */
+function roomFor(game: Game): Box {
+    const { clientWidth: wide, clientHeight: high } = glass;
+    const shape = game.width / game.height;
+    if (stage.classList.contains("crt")) {
+        return drawMonitor(monitor, { width: wide, height: high }, game.fills ? undefined : shape);
+    }
+    const width = Math.min(wide, high * shape);
+    const height = width / shape;
+    return { left: (wide - width) / 2, top: (high - height) / 2, width, height };
+}
+
+/**
+ * A game that fills gets all of the stage or the glass. One that keeps its shape gets a page of
+ * whole screen pixels for each of its own, which is scaled down to its box.
  */
 function fitFrame(): void {
     if (!frame || !inside) return;
-    const { clientWidth: wide, clientHeight: high } = glass;
-    if (inside.fills) {
+    if (inside.fills && !stage.classList.contains("crt")) {
         Object.assign(frame.style, { inset: "0", width: "100%", height: "100%", transform: "" });
         return;
     }
-    const box = Math.min(wide, (high * inside.width) / inside.height);
-    const dots = devicePixelRatio || 1;
-    const scale = Math.max(1, Math.ceil((box * dots) / inside.width - 0.02));
-    const width = Math.ceil((inside.width * scale) / dots);
-    const height = Math.ceil((inside.height * scale) / dots);
+    const box = roomFor(inside);
+    let { width, height } = box;
+    if (!inside.fills) {
+        const dots = devicePixelRatio || 1;
+        const scale = Math.max(1, Math.ceil((width * dots) / inside.width - 0.02));
+        width = Math.ceil((inside.width * scale) / dots);
+        height = Math.ceil((inside.height * scale) / dots);
+    }
     Object.assign(frame.style, {
+        inset: "auto",
+        left: `${box.left}px`,
+        top: `${box.top}px`,
         width: `${width}px`,
         height: `${height}px`,
-        left: `${(wide - box) / 2}px`,
-        top: `${(high - (box * inside.height) / inside.width) / 2}px`,
-        transform: `scale(${box / width})`,
+        transform: inside.fills ? "" : `scale(${box.width / width}, ${box.height / height})`,
     });
+}
+
+/** Whether the monitor is wanted: as chosen before, or else where a mouse is, not a finger. */
+function wantsMonitor(): boolean {
+    try {
+        const chosen = localStorage.getItem("arcade-crt");
+        if (chosen) return chosen === "on";
+    } catch {
+        // Nothing can be kept here
+    }
+    return !touch.matches;
+}
+
+/** Puts the monitor around the game, or takes it away. */
+function setMonitor(on: boolean): void {
+    stage.classList.toggle("crt", on);
+    crt.setAttribute("aria-pressed", String(on));
+    flatten?.();
+    flatten = null;
+    fitFrame();
+    if (on) bendSoon(job);
+}
+
+/** Bends the game's picture once there is one. */
+function bendSoon(mine: number): void {
+    if (mine !== job || flatten || !stage.classList.contains("crt")) return;
+    // The page of another site can't be read: there the game stays flat in the monitor
+    if (!frame?.contentDocument) return;
+    if (hasStarted(frame)) flatten = bendScreen(frame);
+    else setTimeout(bendSoon, 50, mine);
 }
 
 /** The cartridge's way from its place on the shelf into the bar. */
@@ -126,6 +180,7 @@ async function insert(game: Game): Promise<void> {
     const mine = ++job;
     show(game);
     frame?.remove();
+    flatten = null;
     const from = find("img", placeOf(game)).getBoundingClientRect();
     inside = game;
     stage.dataset["state"] = "load";
@@ -146,12 +201,13 @@ async function insert(game: Game): Promise<void> {
     const loaded = new Promise((done) => loading.addEventListener("load", done, { once: true }));
     frame = loading;
     fitFrame();
-    glass.append(loading);
+    monitor.before(loading);
     await Promise.all([loaded, fly(game, from)]);
     if (mine !== job) return;
     stage.dataset["state"] = "play";
     loading.hidden = false;
     loading.focus({ preventScroll: true });
+    bendSoon(mine);
     for (const type of ["pointerdown", "pointermove"]) {
         loading.contentDocument?.addEventListener(type, reveal, { passive: true });
     }
@@ -194,6 +250,7 @@ function eject(): void {
     job++;
     frame?.remove();
     frame = null;
+    flatten = null;
     inside = null;
     port.hidden = true;
     stage.dataset["state"] = "pick";
@@ -327,6 +384,23 @@ share.addEventListener("click", async () => {
         location.assign(page(inside));
     }
 });
+if (canBend()) {
+    // A phone's bar has no room left for it
+    if (touch.matches) find("#how").after(crt);
+    setMonitor(wantsMonitor());
+    crt.addEventListener("click", () => {
+        const on = !stage.classList.contains("crt");
+        setMonitor(on);
+        try {
+            localStorage.setItem("arcade-crt", on ? "on" : "off");
+        } catch {
+            // Then it lasts for this visit
+        }
+        if (!more.open) frame?.focus({ preventScroll: true });
+    });
+} else {
+    crt.hidden = true;
+}
 addEventListener("popstate", follow);
 history.scrollRestoration = "manual";
 new ResizeObserver(() => {

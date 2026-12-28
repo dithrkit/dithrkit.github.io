@@ -156,6 +156,7 @@ for (const deviceScaleFactor of [1, 2]) {
         await page.route("**/dithr/**", (route) =>
             route.fulfill({ contentType: "text/html", body: "game" }),
         );
+        await page.addInitScript(() => localStorage.setItem("arcade-crt", "off"));
         for (const id of ["gravebell", "cinderdeep", "lamplighter"]) {
             const game = GAMES.find((one) => one.id === id)!;
             await page.goto("about:blank");
@@ -181,6 +182,173 @@ for (const deviceScaleFactor of [1, 2]) {
         await context.close();
     });
 }
+
+test.describe("the CRT screen", () => {
+    // A game as dithr's page has it: all red, and it tells where it hears the pointer
+    test.beforeEach(async ({ page }) => {
+        await page.route("**/dithr/**", (route) =>
+            route.fulfill({
+                contentType: "text/html",
+                body: `<!DOCTYPE html><style>body { margin: 0 }
+                    canvas { display: block; width: 100vw; height: 100vh }</style>
+                <canvas id="canvas" width="960" height="540"></canvas><script>
+                    const canvas = document.querySelector("canvas");
+                    const gl = canvas.getContext("webgl2");
+                    const make = (type, text) => {
+                        const shader = gl.createShader(type);
+                        gl.shaderSource(shader, text);
+                        gl.compileShader(shader);
+                        gl.attachShader(program, shader);
+                    };
+                    const program = gl.createProgram();
+                    make(gl.VERTEX_SHADER, "void main() { gl_PointSize = 1024.; gl_Position = vec4(0, 0, 0, 1); }");
+                    make(gl.FRAGMENT_SHADER, "void main() { gl_FragColor = vec4(1, 0, 0, 1); }");
+                    gl.linkProgram(program);
+                    gl.useProgram(program);
+                    const draw = () => {
+                        gl.drawArrays(gl.POINTS, 0, 1);
+                        requestAnimationFrame(draw);
+                    };
+                    draw();
+                    canvas.addEventListener("pointermove", (e) => {
+                        const at = [e.clientX / innerWidth, e.clientY / innerHeight];
+                        document.body.dataset.heard = at.map((one) => one.toFixed(3)).join(" ");
+                    });
+                    __dithrFramebufferWidth = 480;
+                    __dithrFramebufferHeight = 270;
+                    setTimeout(() => (__dithrReady = true), 200);
+                </script>`,
+            }),
+        );
+    });
+
+    const game = (page: Page) => page.frameLocator("#glass iframe");
+    const bent = (page: Page) => game(page).locator("#canvas + canvas");
+    const button = (page: Page) => page.getByRole("button", { name: "CRT screen" });
+
+    /** Moves the pointer to a place of the screen, from 0 to 1, and says where the game hears it */
+    async function point(page: Page, x: number, y: number): Promise<string | null> {
+        const { left, top, width, height } = await frame(page).evaluate((one) => {
+            const { left, top, width, height } = one.getBoundingClientRect();
+            return { left, top, width, height };
+        });
+        await page.mouse.move(left + width / 2, top + height / 2);
+        await page.mouse.move(left + width * x, top + height * y);
+        return game(page).locator("body").getAttribute("data-heard");
+    }
+
+    test("shows the game bent, in a monitor that fits the stage", async ({ page }) => {
+        await start(page, "gravebell");
+        await expect(button(page)).toHaveAttribute("aria-pressed", "true");
+        await expect(bent(page)).toBeVisible();
+        const [around, glass, inside] = await page.evaluate(() =>
+            ["#glass", "#monitor", "#glass iframe"].map((one) => {
+                const { left, top, right, bottom } = document
+                    .querySelector(one)!
+                    .getBoundingClientRect();
+                return { left, top, right, bottom };
+            }),
+        );
+        for (const [outer, inner] of [
+            [around!, glass!],
+            [glass!, inside!],
+        ] as const) {
+            expect(inner.left).toBeGreaterThanOrEqual(outer.left);
+            expect(inner.top).toBeGreaterThanOrEqual(outer.top);
+            expect(inner.right).toBeLessThanOrEqual(outer.right);
+            expect(inner.bottom).toBeLessThanOrEqual(outer.bottom);
+        }
+        const shape = (inside!.right - inside!.left) / (inside!.bottom - inside!.top);
+        expect(shape).toBeCloseTo(16 / 9, 1);
+        // The game's picture is read, and not found blank
+        const [red, green] = await bent(page).evaluate(
+            (screen: HTMLCanvasElement) =>
+                new Promise<number[]>((done) => {
+                    const gl = screen.getContext("webgl")!;
+                    const { drawArrays } = gl;
+                    gl.drawArrays = (...all) => {
+                        drawArrays.apply(gl, all);
+                        const one = new Uint8Array(4);
+                        const [x, y] = [screen.width >> 1, screen.height >> 1];
+                        gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
+                        done([...one]);
+                    };
+                }),
+        );
+        expect(red).toBeGreaterThan(120);
+        expect(green).toBe(0);
+    });
+
+    test("tells the game what is under the pointer, not where it is", async ({ page }) => {
+        await start(page, "gravebell");
+        await expect(bent(page)).toBeVisible();
+        expect(await point(page, 0.5, 0.5)).toBe("0.500 0.500");
+        const [x, y] = (await point(page, 0.1, 0.1))!.split(" ").map(Number);
+        expect(x).toBeCloseTo(0.0944, 2);
+        expect(x).toBeLessThan(0.097);
+        expect(y).toBeLessThan(0.097);
+        await button(page).click();
+        await expect(bent(page)).toHaveCount(0);
+        const flat = (await point(page, 0.1, 0.1))!.split(" ").map(Number);
+        expect(flat[0]).toBeGreaterThan(0.098);
+        expect(flat[1]).toBeGreaterThan(0.098);
+    });
+
+    test("can be turned off and on as the game plays, and stays so", async ({ page }) => {
+        await start(page, "ritekeeper");
+        await expect(bent(page)).toBeVisible();
+        const body = game(page).locator("body");
+        await body.evaluate((one) => (one.dataset["mark"] = "same game"));
+        await button(page).click();
+        await expect(bent(page)).toHaveCount(0);
+        await expect(page.locator("#monitor")).toBeHidden();
+        await expect(frame(page)).toBeFocused();
+        await button(page).click();
+        await expect(bent(page)).toBeVisible();
+        await expect(body).toHaveAttribute("data-mark", "same game");
+        await button(page).click();
+        await page.reload();
+        await page.locator("#play").click();
+        await plays(page, "ritekeeper");
+        await expect(button(page)).toHaveAttribute("aria-pressed", "false");
+        await expect(page.locator("#monitor")).toBeHidden();
+    });
+
+    test("comes back with the next cartridge", async ({ page }) => {
+        await start(page, "gravebell");
+        await expect(bent(page)).toBeVisible();
+        await page.locator("#eject").click();
+        await shows(page, "Gravebell");
+        await expect(page.locator("#monitor")).toBeHidden();
+        await onShelf(page, "lamplighter").click();
+        await page.locator("#play").click();
+        await plays(page, "lamplighter");
+        await expect(bent(page)).toBeVisible();
+    });
+
+    test("is not offered where the browser can't draw it", async ({ page }) => {
+        await page.addInitScript(() => {
+            if (window === top) HTMLCanvasElement.prototype.getContext = () => null;
+        });
+        await start(page, "gravebell");
+        await expect(button(page)).toBeHidden();
+        await expect(page.locator("#monitor")).toBeHidden();
+    });
+
+    test.describe("on a phone", () => {
+        test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+
+        test("is off, and a choice under More", async ({ page }) => {
+            await start(page, "ritekeeper");
+            await expect(page.locator("#monitor")).toBeHidden();
+            await expect(button(page)).toBeHidden();
+            await page.locator("#more summary").tap();
+            await button(page).tap();
+            await expect(bent(page)).toBeVisible();
+            await expect(page.locator("#monitor")).toBeVisible();
+        });
+    });
+});
 
 test("without the script the arcade links to the games' own pages", async ({
     browser,
