@@ -26,7 +26,7 @@ npm run format   # before a commit
   `npm run sync -- ../path/to/dithr`. Don't edit them here
 - `tools/clip.mjs`: records the home page's clip, a scripted session in the real editor. Run it again
   when the editor's look changes; it says at its top what it needs
-- `tools/cabinet.mjs`: draws the arcade cabinet
+- `tools/cabinet.mjs`: draws the home page's arcade cabinet
 - `tools/fonts.py`: turns dithr's Mavee font into the web fonts in `public/fonts`
 
 ## The docs
@@ -46,7 +46,7 @@ then it is left out.
 
 The games are not in this repository. dithr's own Pages workflow deploys them to
 `/dithr/<game>/`, which is on the same domain as this site, and the arcade shows those pages in
-the cabinet's screen. Both need to stay on one domain: a player's saves belong to it.
+its stage. Both need to stay on one domain: a player's saves belong to it.
 
 To add a game, deploy it from the dithr repository, add it to `src/data/games.ts` and to
 `tools/sync.mjs`, and run `npm run sync`.

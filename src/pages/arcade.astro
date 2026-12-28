@@ -1,9 +1,11 @@
 ---
-import Cabinet from "../components/Cabinet.astro";
 import Shelf from "../components/Shelf.astro";
-import { REPO } from "../data/features";
 import { GAMES } from "../data/games";
 import Page from "../layouts/Page.astro";
+import { GAMES_URL } from "../lib/games-url";
+import "../styles/arcade.css";
+
+const [first] = GAMES;
 ---
 
 <Page
@@ -12,51 +14,97 @@ import Page from "../layouts/Page.astro";
     page="arcade"
     last="carpet"
 >
-    <canvas class="scene" data-scene="room" aria-hidden="true"></canvas>
-    <div class="wrap">
-        <div class="machine" id="machine">
-            <Cabinet>
-                <div class="idle">
-                    <img src="/art/logo.svg" alt="" width="108" height="36" />
-                    <p>Insert a cartridge</p>
-                </div>
-                <Fragment slot="controls">
-                    <span class="led"></span>
-                    <button
-                        type="button"
-                        class="eject"
-                        id="eject"
-                        aria-label="Eject the cartridge"
-                        disabled
-                    ></button>
-                </Fragment>
-            </Cabinet>
-        </div>
-        <div class="side">
-            <h1>Pick a game</h1>
-            <div class="shelf">
-                <Shelf games={GAMES.filter((game) => !game.demo)} />
-                <a href="/#start">
-                    <i>Your game</i>
-                    <span>Make one</span>
+    <section class="stage" id="stage" data-state="pick" aria-label="Arcade">
+        <div class="glass" id="glass">
+            <img class="still" id="still" src={`/screens/${first!.still}.png`} alt="" />
+            <canvas class="scrim" id="scrim" aria-hidden="true"></canvas>
+            <div class="about" id="about">
+                <h1>{first!.title}</h1>
+                <p>{first!.text}</p>
+                <p class="keys">{first!.keys}</p>
+                <a class="btn" id="play" href={`${GAMES_URL}${first!.id}/`}>
+                    Play
                 </a>
             </div>
-            <div class="now" id="now" aria-live="polite">
-                <h2>Nothing is in the slot</h2>
-                <p>Click a cartridge to play it. Your saves stay in this browser.</p>
+            <p class="wait">Loading</p>
+            <p class="turned">
+                <svg
+                    viewBox="0 0 24 24"
+                    width="72"
+                    height="72"
+                    shape-rendering="crispEdges"
+                    aria-hidden="true"
+                >
+                    <path fill="#ffd6a5" d="M7 2h10v1h1v18h-1v1H7v-1H6V3h1z" />
+                    <path fill="#0c1f2e" d="M8 5h8v13H8z" />
+                    <path fill="#0c1f2e" d="M11 20h2v1h-2z" />
+                </svg>
+                Turn your phone for a bigger picture
+            </p>
+        </div>
+        <button type="button" class="leave" id="leave" aria-label="Exit fullscreen">
+            ✕
+        </button>
+        <div class="bar" id="bar">
+            <div class="port">
+                <img class="cart" alt="" width="680" height="600" hidden />
             </div>
-            <div class="extra">
-                <h2>Engine demos</h2>
-                <div class="shelf demos">
+            <div class="name">
+                <b id="title"></b>
+                <span id="keys"></span>
+            </div>
+            <button type="button" id="full" aria-label="Fullscreen">
+                <svg
+                    viewBox="0 0 10 10"
+                    width="20"
+                    height="20"
+                    shape-rendering="crispEdges"
+                    aria-hidden="true"
+                >
+                    <path
+                        fill="currentColor"
+                        d="M0 0h4v2H2v2H0zM6 0h4v4H8V2H6zM0 6h2v2h2v2H0zM8 6h2v4H6V8h2z"
+                    ></path>
+                </svg>
+                <span>Fullscreen</span>
+            </button>
+            <details id="more">
+                <summary>More</summary>
+                <div>
+                    <p id="how"></p>
+                    <button type="button" id="share">
+                        Copy link
+                    </button>
+                    <a id="own" href="/">
+                        Open its own page
+                    </a>
+                    <a id="source" href="/">
+                        See how it's made
+                    </a>
+                </div>
+            </details>
+            <button type="button" class="out" id="eject">
+                Eject
+            </button>
+        </div>
+        <div class="rail" id="rail">
+            <div class="track" id="track">
+                <div class="group">
+                    <Shelf games={GAMES.filter((game) => !game.demo)} />
+                </div>
+                <div class="group demos">
                     <Shelf games={GAMES.filter((game) => game.demo)} />
                 </div>
             </div>
-            <p class="code">
-                Every game here is an example you can learn from.{" "}
-                <a href={`${REPO}/tree/main/examples`}>Read their code</a>
-            </p>
+            <button
+                type="button"
+                class="turn back"
+                id="back"
+                aria-label="Cartridges before"
+            ></button>
+            <button type="button" class="turn on" id="on" aria-label="More cartridges"></button>
         </div>
-    </div>
+    </section>
 </Page>
 
 <script>

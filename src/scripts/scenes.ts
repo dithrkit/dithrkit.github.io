@@ -9,7 +9,6 @@ const AQUA = rgb("#3fb8af");
 const PEACH = rgb("#ffd6a5");
 const CORAL = rgb("#ff5d73");
 const ROSE = rgb("#ff8f7a");
-const AMBER = rgb("#ffb347");
 const SEA = rgb("#0f4a57");
 const SAND = rgb("#d9895f");
 const WET = rgb("#8f4a45");
@@ -87,46 +86,10 @@ function sunset(cabinet: HTMLElement, canvas: HTMLElement): Scene {
     };
 }
 
-/** The arcade: a dark wall that the cabinet lights, and a carpet with a pattern */
-function room(cabinet: HTMLElement, canvas: HTMLElement): Scene {
-    const wall: Stops = [
-        [0, rgb("#7d2440")],
-        [0.55, rgb("#3a1a3c")],
-        [1.1, rgb("#160f24")],
-    ];
-    const carpet = rgb("#1c1433");
-    const pile = rgb("#271a45");
-    const skirting = rgb("#0b0815");
-    const marks = [CORAL, AQUA, AMBER];
-    return (width, height, scale) => {
-        // On a phone there is no cabinet: a light over the shelf, and the carpet at the end
-        const at = cabinet.clientWidth
-            ? place(cabinet, canvas, scale)
-            : { x: width / 2, top: 0, width: Math.max(width, 240), height: height - 60 / scale };
-        const middle = cabinet.clientWidth ? at.top + at.height * 0.42 : 0;
-        const floor = Math.round(at.top + at.height * (cabinet.clientWidth ? 0.96 : 1));
-        return (x, y) => {
-            if (y < floor) {
-                if (y > floor - 5) return skirting;
-                return ramp(wall, Math.hypot(x - at.x, (y - middle) * 1.2) / at.width, x, y);
-            }
-            const depth = y - floor;
-            if (depth > 3 && depth < 40) {
-                const n = (Math.floor(x / 26) * 7 + Math.floor(depth / 20) * 13) % 11;
-                const off = Math.abs((x % 26) - 5 - n) + Math.abs((depth % 20) - 5 - (n % 7));
-                if (off < 3 + (n % 2)) return marks[(n + Math.floor(x / 26)) % 3]!;
-            }
-            return over(0.35, x, y) ? pile : carpet;
-        };
-    };
-}
-
-const SCENES = { sunset, room };
-
-/** Paints the page's scene round its cabinet, and again when either changes size. */
+/** Paints the sunset round its cabinet, and again when either changes size. */
 export function drawScene(cabinet: HTMLElement): void {
     const canvas = document.querySelector<HTMLCanvasElement>(".scene")!;
-    const scene = SCENES[canvas.dataset["scene"] as keyof typeof SCENES](cabinet, canvas);
+    const scene = sunset(cabinet, canvas);
     const draw = (): void => {
         const { clientWidth, clientHeight } = canvas;
         if (!clientWidth || !clientHeight) return;

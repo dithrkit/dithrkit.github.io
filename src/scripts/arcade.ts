@@ -1,148 +1,143 @@
 import { GAMES, sourceOf, type Game } from "../data/games";
+import { over } from "../lib/dither";
 import { GAMES_URL } from "../lib/games-url";
-import { drawScene } from "./scenes";
-import { calm, find, setSign, wait } from "./util";
+import { calm, find } from "./util";
 
-const FLIGHT = 480; // from the shelf to the cabinet
-const SLIDE = 460; // into the slot, a little longer than its transition in site.css
-const BOOT = 900; // the least time the logo shows
+const FLIGHT = 420; // from the shelf to the bar
+const FADE = 3000; // the time without a touch after which the ✕ goes
+const SETTLE = 600; // the longest that the shelf takes to bring a cartridge along
 
-const machine = find("#machine");
-const cart = find<HTMLImageElement>(".cart", machine);
-const screen = find(".screen", machine);
-const idle = find(".idle", screen);
-const label = find("p", idle);
-const ejector = find<HTMLButtonElement>("#eject");
-const now = find("#now");
-const empty = now.innerHTML;
+const stage = find("#stage");
+const glass = find("#glass");
+const still = find<HTMLImageElement>("#still");
+const scrim = find<HTMLCanvasElement>("#scrim");
+const about = find("#about");
+const play = find<HTMLAnchorElement>("#play");
+const track = find("#track");
+const port = find<HTMLImageElement>(".port .cart");
+const full = find<HTMLButtonElement>("#full");
+const leave = find<HTMLButtonElement>("#leave");
+const more = find<HTMLDetailsElement>("#more");
+const share = find<HTMLButtonElement>("#share");
+const places = [...track.querySelectorAll<HTMLAnchorElement>("[data-game]")];
+const touch = matchMedia("(pointer: coarse)");
 
-/** On a phone or tablet the cabinet's screen is small, so a game opens on its own page */
-const handheld = matchMedia("(pointer: coarse)");
-
+let shown: Game | null = null;
 let inside: Game | null = null;
 let frame: HTMLIFrameElement | null = null;
-/** Counts what the visitor asked for, so that a cartridge on its way gives up for a newer one */
+/** Counts what the visitor asked for, so that a game on its way gives up for a newer one */
 let job = 0;
 
 const page = (game: Game): string => `${GAMES_URL}${game.id}/`;
-const onShelf = (game: Game): HTMLElement => find(`[data-game="${game.id}"]`);
+const gameOf = (place: HTMLElement): Game => GAMES.find(({ id }) => id === place.dataset["game"])!;
+const placeOf = (game: Game): HTMLAnchorElement =>
+    places.find((place) => place.dataset["game"] === game.id)!;
+
+/** Shows a game on the stage, without starting it. */
+function show(game: Game): void {
+    if (game === shown) return;
+    shown = game;
+    for (const place of places) place.classList.toggle("shown", gameOf(place) === game);
+    still.src = `/screens/${game.still}.png`;
+    still.classList.remove("new");
+    still.getBoundingClientRect(); // so that the animation starts over
+    still.classList.add("new");
+    const [text, keys] = about.querySelectorAll("p");
+    find("h1", about).textContent = game.title;
+    text!.textContent = game.text;
+    keys!.textContent = touch.matches ? game.touch : game.keys;
+    play.href = page(game);
+    drawScrim();
+}
+
+/** Darkens the picture behind the words, by the same dither as the rest of the site. */
+function drawScrim(): void {
+    const scale = 4;
+    const width = (scrim.width = Math.ceil(glass.clientWidth / scale));
+    const height = (scrim.height = Math.ceil(glass.clientHeight / scale));
+    const context = scrim.getContext("2d");
+    if (!context || !width || !height) return;
+    const image = context.createImageData(width, height);
+    const words = about.getBoundingClientRect();
+    const box = glass.getBoundingClientRect();
+    const narrow = box.width < 700;
+    const right = (words.right - box.left) / scale;
+    const top = (words.top - box.top) / scale;
+    for (let y = 0, i = 0; y < height; y++) {
+        for (let x = 0; x < width; x++, i += 4) {
+            // All dark behind the words, and thinner away from them
+            const dark = narrow ? 1 - (top + 8 - y) / 26 : 1 - (x - right) / (width * 0.3);
+            image.data.set([12, 31, 46, over(dark, x, y) ? 242 : 0], i);
+        }
+    }
+    context.putImageData(image, 0, 0);
+}
 
 /**
- * Gives the game a page of whole screen pixels for each of its own, at least as large as
- * the glass, and scales that down to the glass. A game that only draws at whole scales
- * would otherwise leave bars, or be a small picture in the middle.
+ * A game that fills gets all of the glass. Any other gets the largest box of its shape, on
+ * a page of whole screen pixels for each of its own that is scaled down to that box.
  */
 function fitFrame(): void {
     if (!frame || !inside) return;
-    const glass = screen.getBoundingClientRect().width;
-    const dots = devicePixelRatio || 1;
-    const scale = Math.max(1, Math.ceil((glass * dots) / inside.width - 0.02));
-    const width = Math.ceil((inside.width * scale) / dots);
-    const height = Math.ceil((inside.height * scale) / dots);
-    frame.style.width = `${width}px`;
-    frame.style.height = `${height}px`;
-    frame.style.transform = `scale(${glass / width})`;
-}
-
-function button(text: string, press: () => void): HTMLButtonElement {
-    const made = document.createElement("button");
-    made.type = "button";
-    made.textContent = text;
-    made.addEventListener("click", press);
-    return made;
-}
-
-function describe(game: Game | null): void {
-    if (!game) {
-        now.innerHTML = empty;
+    const { clientWidth: wide, clientHeight: high } = glass;
+    if (inside.fills) {
+        Object.assign(frame.style, { inset: "0", width: "100%", height: "100%", transform: "" });
         return;
     }
-    const title = document.createElement("h2");
-    title.textContent = game.title;
-    const text = document.createElement("p");
-    text.textContent = game.text;
-    const keys = document.createElement("p");
-    keys.append(Object.assign(document.createElement("b"), { textContent: game.keys }));
-    const acts = document.createElement("div");
-    acts.className = "acts";
-    if (document.fullscreenEnabled) {
-        acts.append(
-            button("Fullscreen", () => {
-                frame?.requestFullscreen().catch(() => location.assign(page(game)));
-                frame?.focus();
-            }),
-        );
-    }
-    const own = document.createElement("a");
-    own.className = "btn alt";
-    own.href = page(game);
-    own.textContent = "Open its own page";
-    // Its own page, as a preview of that link shows the game
-    const share = button("Copy link", async () => {
-        try {
-            await navigator.clipboard.writeText(new URL(page(game), location.href).href);
-            share.textContent = "Copied";
-        } catch {
-            location.assign(page(game));
-            return;
-        }
-        setTimeout(() => (share.textContent = "Copy link"), 1600);
+    const box = Math.min(wide, (high * inside.width) / inside.height);
+    const dots = devicePixelRatio || 1;
+    const scale = Math.max(1, Math.ceil((box * dots) / inside.width - 0.02));
+    const width = Math.ceil((inside.width * scale) / dots);
+    const height = Math.ceil((inside.height * scale) / dots);
+    Object.assign(frame.style, {
+        width: `${width}px`,
+        height: `${height}px`,
+        left: `${(wide - box) / 2}px`,
+        top: `${(high - (box * inside.height) / inside.width) / 2}px`,
+        transform: `scale(${box / width})`,
     });
-    share.className = "plain";
-    const source = document.createElement("a");
-    source.className = "btn plain";
-    source.href = sourceOf(game);
-    source.textContent = "See how it's made";
-    acts.append(own, share, source);
-    now.replaceChildren(title, text, keys, acts);
 }
 
-function switchOff(): void {
-    frame?.remove();
-    frame = null;
-    setSign(machine);
-    machine.classList.remove("on", "boot");
-    label.textContent = "Insert a cartridge";
-    idle.hidden = false;
-    ejector.disabled = true;
-}
-
-async function eject(mine: number): Promise<void> {
-    switchOff();
-    if (!inside) return;
-    cart.classList.add("up");
-    if (!calm.matches) await wait(SLIDE);
-    if (mine !== job) return;
-    onShelf(inside).removeAttribute("aria-current");
-    cart.hidden = true;
-    inside = null;
-}
-
-/** The cartridge's way from its place on the shelf to above the slot. */
-async function fly(from: DOMRect): Promise<void> {
-    const to = cart.getBoundingClientRect();
-    const ghost = Object.assign(new Image(), { src: cart.src, className: "ghost", alt: "" });
-    Object.assign(ghost.style, {
-        left: `${to.left}px`,
-        top: `${to.top}px`,
-        width: `${to.width}px`,
-        transformOrigin: "0 0",
-    });
+/** The cartridge's way from its place on the shelf into the bar. */
+async function fly(game: Game, from: DOMRect): Promise<void> {
+    port.src = `/carts/${game.id}.png`;
+    port.hidden = false;
+    if (calm.matches) return;
+    const to = port.getBoundingClientRect();
+    if (!to.width) return; // a phone on its side has no such place
+    const ghost = Object.assign(new Image(), { src: port.src, className: "ghost", alt: "" });
+    ghost.style.cssText = `left:${to.left}px;top:${to.top}px;width:${to.width}px`;
     document.body.append(ghost);
+    port.classList.add("up");
     const start = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`;
-    await ghost.animate([{ transform: start }, { transform: "none" }], {
-        duration: FLIGHT,
-        easing: "cubic-bezier(.3, .1, .2, 1)",
-    }).finished;
+    await ghost.animate(
+        [
+            { transform: start },
+            { transform: "translateY(-70px)", offset: 0.8 },
+            { transform: "none" },
+        ],
+        { duration: FLIGHT, easing: "steps(18)" },
+    ).finished;
     ghost.remove();
+    port.classList.remove("up");
 }
 
-/** Loads the game's page into the screen, and shows it once it is there. */
-async function start(game: Game, mine: number): Promise<void> {
-    machine.classList.add("on", "boot");
-    setSign(machine, game.title);
-    label.textContent = "Loading";
-    ejector.disabled = false;
+async function insert(game: Game): Promise<void> {
+    const mine = ++job;
+    show(game);
+    frame?.remove();
+    const from = find("img", placeOf(game)).getBoundingClientRect();
+    inside = game;
+    stage.dataset["state"] = "load";
+    stage.dataset["shape"] = game.fills ? "any" : "wide";
+    find("#title").textContent = game.title;
+    find("#keys").textContent = game.keys;
+    find("#how").textContent = touch.matches ? game.touch : game.keys;
+    find<HTMLAnchorElement>("#own").href = page(game);
+    find<HTMLAnchorElement>("#source").href = sourceOf(game);
+    more.open = false;
+    scrollTo({ top: 0 });
+
     const loading = document.createElement("iframe");
     loading.title = game.title;
     loading.allow = "autoplay; fullscreen; gamepad; screen-wake-lock";
@@ -151,79 +146,190 @@ async function start(game: Game, mine: number): Promise<void> {
     const loaded = new Promise((done) => loading.addEventListener("load", done, { once: true }));
     frame = loading;
     fitFrame();
-    screen.append(loading);
-    await Promise.all([loaded, wait(calm.matches ? 0 : BOOT)]);
+    glass.append(loading);
+    await Promise.all([loaded, fly(game, from)]);
     if (mine !== job) return;
-    machine.classList.remove("boot");
-    idle.hidden = true;
+    stage.dataset["state"] = "play";
     loading.hidden = false;
-    // The game gets the keyboard, unless the visitor has gone on to something else
-    const active = document.activeElement;
-    if (!active || active === document.body || active === onShelf(game)) loading.focus();
-}
-
-async function insert(game: Game): Promise<void> {
-    const mine = ++job;
-    await eject(mine);
-    if (mine !== job) return;
-    describe(game);
-    const place = onShelf(game);
-    const from = find("img", place).getBoundingClientRect();
-    inside = game;
-    cart.src = `/carts/${game.id}.png`;
-    cart.hidden = false;
-    cart.classList.add("up");
-    if (!calm.matches) {
-        cart.style.visibility = "hidden";
-        await cart.decode().catch(() => undefined);
-        if (mine !== job) return;
-        // decode can end before the raised place is laid out without its slide
-        cart.style.transition = "none";
-        place.setAttribute("aria-current", "true");
-        await fly(from);
-        cart.style.visibility = "";
-        cart.style.transition = "";
-        if (mine !== job) return;
-        cart.getBoundingClientRect(); // so that the slide starts from above
+    loading.focus({ preventScroll: true });
+    for (const type of ["pointerdown", "pointermove"]) {
+        loading.contentDocument?.addEventListener(type, reveal, { passive: true });
     }
-    place.setAttribute("aria-current", "true");
-    cart.classList.remove("up");
-    if (!calm.matches) await wait(SLIDE);
-    if (mine === job) await start(game, mine);
 }
 
-/** The address says which cartridge is in, so that a link can bring one along. */
+let fading = 0;
+
+/** Shows the ✕ for a while. */
+function reveal(): void {
+    clearTimeout(fading);
+    leave.classList.remove("faded");
+    // The touches on a page of another site can't be seen, so there it could not come back
+    if (!frame?.contentDocument) return;
+    fading = window.setTimeout(() => leave.classList.add("faded"), FADE);
+}
+
+/** Gives the game the whole screen, or the whole window where a page can't have the screen. */
+async function fill(): Promise<void> {
+    more.open = false;
+    stage.classList.add("full");
+    reveal();
+    frame?.focus({ preventScroll: true });
+    try {
+        await stage.requestFullscreen({ navigationUI: "hide" });
+    } catch {
+        // Refused, or there is no such thing: the window it is
+    }
+}
+
+function unfill(): void {
+    stage.classList.remove("full");
+    if (document.fullscreenElement) void document.exitFullscreen();
+    frame?.focus({ preventScroll: true });
+}
+
+function eject(): void {
+    if (!inside) return;
+    unfill();
+    const game = inside;
+    job++;
+    frame?.remove();
+    frame = null;
+    inside = null;
+    port.hidden = true;
+    stage.dataset["state"] = "pick";
+    scrollTo({ top: 0, behavior: "instant" });
+    // Where it was taken from, so that the next one is a swipe or a key away
+    bring(game, "instant");
+    placeOf(game).focus({ preventScroll: true });
+}
+
+let bringing = 0;
+
+/** How far the shelf scrolls to have a cartridge in the middle, or as near as it gets. */
+function middleOf(place: HTMLElement): number {
+    const to = place.offsetLeft + place.offsetWidth / 2 - track.clientWidth / 2;
+    return Math.min(Math.max(to, 0), track.scrollWidth - track.clientWidth);
+}
+
+/**
+ * Scrolls the shelf to a cartridge. Not by scrollIntoView, which scrolls the page too while
+ * the shelf is still on its way up.
+ */
+function bring(game: Game, behavior: ScrollBehavior = calm.matches ? "instant" : "smooth"): void {
+    const place = placeOf(game);
+    const { offsetLeft: left, offsetWidth: width } = place;
+    const { clientWidth: view, scrollLeft: at } = track;
+    const margin = 56; // the buttons at the shelf's ends
+    let to = at;
+    if (touch.matches) to = middleOf(place);
+    else if (left < at + margin) to = left - margin;
+    else if (left + width > at + view - margin) to = left + width - view + margin;
+    // The cartridges that pass the middle on the way are not the one that was chosen
+    clearTimeout(bringing);
+    bringing = window.setTimeout(() => (bringing = 0), SETTLE);
+    track.scrollTo({ left: to, behavior });
+}
+
+function choose(game: Game): void {
+    show(game);
+    bring(game);
+}
+
+/**
+ * The address has the game that was chosen, and playing it is a step of its own in the
+ * history. So Back takes the cartridge out, and no link or step starts a game by itself.
+ */
 function follow(): void {
+    eject();
     const game = GAMES.find(({ id }) => id === location.hash.slice(1));
-    if (game && handheld.matches) {
-        location.replace(page(game));
-        return;
-    }
-    if (game) {
-        if (game !== inside || !frame) void insert(game);
-        return;
-    }
-    describe(null);
-    void eject(++job);
+    if (!game) return;
+    show(game);
+    bring(game, "instant");
 }
 
-for (const place of document.querySelectorAll<HTMLAnchorElement>("[data-game]")) {
-    place.addEventListener("click", (event) => {
-        // A click that opens a tab still goes to the game's own page
+/** Without the script, and for a click that opens a tab, a link has the game's own page. */
+function onClick(link: HTMLAnchorElement, act: () => void): void {
+    link.addEventListener("click", (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        if (handheld.matches) return;
         event.preventDefault();
-        if (machine.getBoundingClientRect().top < 60) scrollTo({ top: 0 });
-        const hash = `#${place.dataset["game"]}`;
-        if (location.hash === hash) follow();
-        else location.hash = hash;
+        act();
     });
 }
-ejector.addEventListener("click", () => {
-    location.hash = "";
-});
-addEventListener("hashchange", follow);
-new ResizeObserver(fitFrame).observe(screen);
 
-drawScene(machine);
+onClick(play, () => {
+    if (!shown || inside) return;
+    history.replaceState(null, "", `#${shown.id}`);
+    history.pushState(null, "", `#${shown.id}`);
+    void insert(shown);
+});
+for (const place of places) {
+    onClick(place, () => {
+        choose(gameOf(place));
+        play.focus({ preventScroll: true }); // so that Enter, once more, plays it
+    });
+    place.addEventListener("focus", () => show(gameOf(place)));
+}
+track.addEventListener("pointerdown", () => {
+    clearTimeout(bringing);
+    bringing = 0;
+});
+track.addEventListener("scroll", () => {
+    if (!touch.matches || inside || bringing) return;
+    const away = (place: HTMLElement) => Math.abs(middleOf(place) - track.scrollLeft);
+    const least = Math.min(...places.map(away));
+    // On a tablet the first few can't get to the middle, and the one chosen of them stays
+    const near = places.filter((place) => away(place) < least + 1);
+    if (shown && near.includes(placeOf(shown))) return;
+    show(gameOf(near[0]!));
+});
+addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!step || inside || event.metaKey || event.altKey || event.ctrlKey) return;
+    const next = places[places.findIndex((place) => gameOf(place) === shown) + step];
+    if (!next) return;
+    event.preventDefault();
+    next.focus({ preventScroll: true });
+    bring(gameOf(next));
+});
+for (const [id, way] of [
+    ["#back", -1],
+    ["#on", 1],
+] as const) {
+    find(id).addEventListener("click", () => {
+        track.scrollBy({
+            left: way * track.clientWidth * 0.7,
+            behavior: calm.matches ? "instant" : "smooth",
+        });
+    });
+}
+function ends(): void {
+    find("#back").hidden = track.scrollLeft < 8;
+    find("#on").hidden = track.scrollLeft > track.scrollWidth - track.clientWidth - 8;
+}
+track.addEventListener("scroll", ends);
+find("#eject").addEventListener("click", () => history.back());
+full.addEventListener("click", () => void fill());
+leave.addEventListener("click", unfill);
+document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) unfill();
+});
+share.addEventListener("click", async () => {
+    if (!inside) return;
+    try {
+        await navigator.clipboard.writeText(new URL(page(inside), location.href).href);
+        share.textContent = "Copied";
+        setTimeout(() => (share.textContent = "Copy link"), 1600);
+    } catch {
+        location.assign(page(inside));
+    }
+});
+addEventListener("popstate", follow);
+history.scrollRestoration = "manual";
+new ResizeObserver(() => {
+    fitFrame();
+    drawScrim();
+    ends();
+}).observe(glass);
+
+show(GAMES[0]!);
 follow();

@@ -13,12 +13,11 @@ export function find<T extends Element = HTMLElement>(
     return found;
 }
 
-/** Puts a game's name on a cabinet's sign, or the logo when there is no game. */
-export function setSign(cabinet: HTMLElement, title?: string): void {
+/** Puts a game's name on a cabinet's sign, in place of the logo. */
+export function setSign(cabinet: HTMLElement, title: string): void {
     const sign = find(".sign", cabinet);
     sign.querySelector("b")?.remove();
-    find("img", sign).hidden = title !== undefined;
-    if (title === undefined) return;
+    find("img", sign).hidden = true;
     const name = document.createElement("b");
     name.textContent = title;
     sign.append(name);

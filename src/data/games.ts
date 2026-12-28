@@ -12,7 +12,11 @@ export interface Game {
     touch: string;
     /** The picture for the home page, in public/screens */
     picture: string;
-    /** A demo of the engine has a shelf of its own */
+    /** A picture of it being played, in public/screens, for the arcade's stage */
+    still: string;
+    /** Its cart.json says "expand": it draws more of its world instead of leaving bars */
+    fills?: true;
+    /** A demo of the engine comes after the games */
     demo?: true;
 }
 
@@ -26,6 +30,7 @@ export const GAMES: Game[] = [
         keys: "Arrows or WASD walk, Z swings the spade, X rings the bell hammer.",
         touch: "Drag on the left to walk, and tap Z and X on the right.",
         picture: "gravebell-title",
+        still: "gravebell-village",
     },
     {
         id: "ritekeeper",
@@ -36,6 +41,8 @@ export const GAMES: Game[] = [
         keys: "Arrows or WASD walk. The weapons fire by themselves.",
         touch: "Drag anywhere to walk. The weapons fire by themselves.",
         picture: "ritekeeper-hunt",
+        still: "ritekeeper-hunt",
+        fills: true,
     },
     {
         id: "cinderdeep",
@@ -46,6 +53,8 @@ export const GAMES: Game[] = [
         keys: "Arrows or WASD move, a click travels, X explores, I opens the pack.",
         touch: "Tap a place to travel there, or use the pad and buttons on the screen.",
         picture: "cinderdeep-cover",
+        still: "cinderdeep-last-floor",
+        fills: true,
     },
     {
         id: "keybreaker",
@@ -56,6 +65,8 @@ export const GAMES: Game[] = [
         keys: "Type the words on the ships. It needs a keyboard.",
         touch: "It needs a keyboard.",
         picture: "keybreaker-flight",
+        still: "keybreaker-flight",
+        fills: true,
     },
     {
         id: "knavefall",
@@ -66,6 +77,8 @@ export const GAMES: Game[] = [
         keys: "Click a card, or choose it with the arrows and Z. A avoids the room, U takes a card back.",
         touch: "Tap a card to see what it does, and again to take it.",
         picture: "knavefall-table",
+        still: "knavefall-table",
+        fills: true,
     },
     {
         id: "lamplighter",
@@ -76,6 +89,7 @@ export const GAMES: Game[] = [
         keys: "Arrows, WASD or a drag walk, P pauses.",
         touch: "Drag to walk.",
         picture: "lamplighter-cover",
+        still: "lamplighter-cavern",
     },
     {
         id: "spritemark",
@@ -86,6 +100,7 @@ export const GAMES: Game[] = [
         keys: "Click or press Space for more sprites.",
         touch: "Tap for more sprites.",
         picture: "spritemark-cover",
+        still: "spritemark-cover",
         demo: true,
     },
     {
@@ -97,6 +112,7 @@ export const GAMES: Game[] = [
         keys: "Up and down choose a sound, Z plays it.",
         touch: "It needs a keyboard.",
         picture: "synth-demo-cover",
+        still: "synth-demo-cover",
         demo: true,
     },
     {
@@ -108,6 +124,7 @@ export const GAMES: Game[] = [
         keys: "Touch the screen with several fingers.",
         touch: "Touch the screen with several fingers.",
         picture: "touch-demo-cover",
+        still: "touch-demo-cover",
         demo: true,
     },
     {
@@ -119,6 +136,7 @@ export const GAMES: Game[] = [
         keys: "Nothing to press.",
         touch: "Nothing to press.",
         picture: "hello-world-cover",
+        still: "hello-world-cover",
         demo: true,
     },
 ];
