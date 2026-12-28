@@ -537,19 +537,16 @@ test.describe("on a phone", () => {
         const hint = page.locator(".turned");
         await page.goto("/arcade/");
         await expect(hint).toBeHidden();
-        for (const id of ["gravebell", "lamplighter"]) {
-            await page.goto("about:blank");
-            await start(page, id);
-            await expect(hint).toBeVisible();
-            const [game, words, bar] = await page.evaluate(() =>
-                ["#glass iframe", ".turned", "#bar"].map((one) => {
-                    const { top, bottom } = document.querySelector(one)!.getBoundingClientRect();
-                    return { top, bottom };
-                }),
-            );
-            expect(words!.top).toBeGreaterThanOrEqual(game!.bottom - 1);
-            expect(words!.bottom).toBeLessThanOrEqual(bar!.top + 1);
-        }
+        await start(page, "gravebell");
+        await expect(hint).toBeVisible();
+        const [game, words, bar] = await page.evaluate(() =>
+            ["#glass iframe", ".turned", "#bar"].map((one) => {
+                const { top, bottom } = document.querySelector(one)!.getBoundingClientRect();
+                return { top, bottom };
+            }),
+        );
+        expect(words!.top).toBeGreaterThanOrEqual(game!.bottom - 1);
+        expect(words!.bottom).toBeLessThanOrEqual(bar!.top + 1);
         const body = page.frameLocator("#glass iframe").locator("body");
         await body.evaluate((one) => (one.dataset["mark"] = "same game"));
         await page.setViewportSize({ width: 750, height: 342 });
@@ -560,8 +557,11 @@ test.describe("on a phone", () => {
     });
 
     test("a game that fills an upright phone doesn't ask", async ({ page }) => {
-        await start(page, "knavefall");
-        await expect(page.locator(".turned")).toBeHidden();
+        for (const id of ["knavefall", "lamplighter"]) {
+            await page.goto("about:blank");
+            await start(page, id);
+            await expect(page.locator(".turned")).toBeHidden();
+        }
     });
 
     test("a link from the home page brings a cartridge along", async ({ page }) => {

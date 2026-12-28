@@ -90,6 +90,7 @@ export const GAMES: Game[] = [
         touch: "Drag to walk.",
         picture: "lamplighter-cover",
         still: "lamplighter-cavern",
+        fills: true,
     },
     {
         id: "spritemark",
