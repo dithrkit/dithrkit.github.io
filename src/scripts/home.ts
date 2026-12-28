@@ -19,6 +19,7 @@ const SHOWS = [
     { id: "ritekeeper", title: "Ritekeeper", pictures: ["title", "hunt"] },
     { id: "cinderdeep", title: "Cinderdeep", pictures: ["title", "last-floor"] },
     { id: "keybreaker", title: "Keybreaker", pictures: ["title", "flight"] },
+    { id: "knavefall", title: "Knavefall", pictures: ["title", "table"] },
 ];
 const demo = find<HTMLAnchorElement>("#demo");
 const cart = find<HTMLImageElement>(".cart", demo);

@@ -19,6 +19,7 @@ const GAMES = [
     "ritekeeper",
     "cinderdeep",
     "keybreaker",
+    "knavefall",
     "lamplighter",
     "spritemark",
     "synth_demo",
@@ -31,6 +32,7 @@ const SCREENS = {
     ritekeeper: ["title", "hunt"],
     cinderdeep: ["redraw/title", "redraw/last-floor"],
     keybreaker: ["title", "flight"],
+    knavefall: ["title", "table"],
 };
 const EDITOR = [
     "code",

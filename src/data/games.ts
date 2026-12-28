@@ -50,6 +50,15 @@ export const GAMES: Game[] = [
         picture: "keybreaker-flight",
     },
     {
+        id: "knavefall",
+        title: "Knavefall",
+        width: 480,
+        height: 270,
+        text: "A dungeon in a deck of cards. Take three from each room, leave one, and get out alive.",
+        keys: "Click a card, or choose it with the arrows and Z. A avoids the room, U takes a card back.",
+        picture: "knavefall-table",
+    },
+    {
         id: "lamplighter",
         title: "Lamplighter",
         width: 480,

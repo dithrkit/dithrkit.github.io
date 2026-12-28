@@ -755,6 +755,11 @@ ol {
     text-decoration: none;
     text-align: center;
 }
+/* Alone in a row the slot has no cartridge beside it to give it a height, so it is a low, wide one */
+.shelf a:nth-child(3n + 1):has(i) {
+    grid-column: 1 / -1;
+    padding-top: 64px;
+}
 .shelf a:hover i {
     background: #ffffff20;
 }

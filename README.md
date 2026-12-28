@@ -45,6 +45,6 @@ Set the custom domain only after its DNS points to GitHub. From that moment
 ## License
 
 The code is under the [MIT License](LICENSE). Pictures of Gravebell, Ritekeeper, Cinderdeep,
-Keybreaker and Lamplighter are under CC BY-NC 4.0, as
+Keybreaker, Knavefall and Lamplighter are under CC BY-NC 4.0, as
 [dithr's license of the examples](https://github.com/dithrkit/dithr/blob/main/examples/LICENSE.md)
 says.
