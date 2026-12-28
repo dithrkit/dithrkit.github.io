@@ -253,6 +253,43 @@ test.describe("on a phone", () => {
         expect(await page.evaluate(() => scrollY)).toBe(0);
     });
 
+    // Else Safari's bar, which goes and comes with a scroll, makes the page jump
+    for (const [width, height] of [
+        [390, 664],
+        [402, 714],
+        [320, 454],
+        [750, 342],
+        [820, 1106],
+    ] as const) {
+        test(`the page is one screen, with nothing to scroll, at ${width}x${height}`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height });
+            await page.goto("/arcade/");
+            await shows(page, "Gravebell");
+            const left = await page.evaluate(
+                () => document.documentElement.scrollHeight - innerHeight,
+            );
+            expect(left).toBe(0);
+            await expect(page.locator("#play")).toBeInViewport({ ratio: 1 });
+            await expect(page.locator("#about h1")).toBeInViewport({ ratio: 1 });
+        });
+    }
+
+    test("turning the phone keeps the cartridge that is shown", async ({ page }) => {
+        await page.goto("/arcade/#knavefall");
+        await shows(page, "Knavefall");
+        for (const [width, height] of [
+            [750, 342],
+            [390, 664],
+        ] as const) {
+            await page.setViewportSize({ width, height });
+            await page.waitForTimeout(900);
+            await shows(page, "Knavefall");
+            await expect(onShelf(page, "knavefall")).toBeInViewport({ ratio: 1 });
+        }
+    });
+
     test("the first cartridge stands at the left, and the others get to the middle", async ({
         page,
     }) => {

@@ -273,8 +273,12 @@ track.addEventListener("pointerdown", () => {
     clearTimeout(bringing);
     bringing = 0;
 });
+/** The width the shelf had when it was last put in order */
+let width = track.clientWidth;
 track.addEventListener("scroll", () => {
     if (!touch.matches || inside || bringing) return;
+    // A phone that is turned moves the shelf by itself, which chooses nothing
+    if (track.clientWidth !== width) return;
     const away = (place: HTMLElement) => Math.abs(middleOf(place) - track.scrollLeft);
     const least = Math.min(...places.map(away));
     // On a tablet the first few can't get to the middle, and the one chosen of them stays
@@ -328,6 +332,10 @@ history.scrollRestoration = "manual";
 new ResizeObserver(() => {
     fitFrame();
     drawScrim();
+    if (track.clientWidth !== width) {
+        width = track.clientWidth;
+        if (shown && !inside) bring(shown, "instant");
+    }
     ends();
 }).observe(glass);
 

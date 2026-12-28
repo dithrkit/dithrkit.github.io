@@ -421,6 +421,17 @@ body:has(.stage.full) {
 
 /* A finger swipes the shelf, and the cartridge in the middle is the one shown */
 @media (pointer: coarse) {
+    /* The page is one screen and does not scroll. With no more than a footer below, a flick hid
+       Safari's bar, which took away what there was to scroll, and the page sprang back and forth */
+    html {
+        overscroll-behavior: none;
+    }
+    .stage {
+        min-height: 230px;
+    }
+    body > footer {
+        display: none;
+    }
     .turn {
         display: none;
     }
@@ -493,7 +504,9 @@ body:has(.stage.full) {
         --cart: 84px;
     }
     .about {
-        gap: 4px;
+        grid-auto-flow: column;
+        align-items: center;
+        gap: 24px;
         bottom: calc(var(--shelf) - var(--bar) + 10px);
     }
     .about h1 {
@@ -504,6 +517,7 @@ body:has(.stage.full) {
     }
     .about .btn {
         width: auto;
+        margin: 0;
     }
     .still {
         height: calc(100% - var(--shelf) + var(--bar));
