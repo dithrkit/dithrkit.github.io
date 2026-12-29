@@ -12,11 +12,11 @@ const GAME = `<!DOCTYPE html><style>
     const { dataset } = document.body;
     const canvas = document.querySelector("canvas");
     // As the player fits a game: all of the page for one that fills, or whole pixels
-    const fills = !/gravebell|spritemark|hello-world/.test(location.pathname);
+    const fills = !/spritemark|hello-world/.test(location.pathname);
     const fit = () => {
-        const each = Math.floor(Math.min(innerWidth / 480, innerHeight / 270) * devicePixelRatio + 1e-6) / devicePixelRatio;
-        canvas.style.width = (fills ? innerWidth : 480 * each) + "px";
-        canvas.style.height = (fills ? innerHeight : 270 * each) + "px";
+        const each = Math.floor(Math.min(innerWidth / 320, innerHeight / 180) * devicePixelRatio + 1e-6) / devicePixelRatio;
+        canvas.style.width = (fills ? innerWidth : 320 * each) + "px";
+        canvas.style.height = (fills ? innerHeight : 180 * each) + "px";
     };
     fit();
     addEventListener("resize", fit);
@@ -334,7 +334,7 @@ for (const deviceScaleFactor of [1, 2]) {
         await page.route("**/dithr/**", (route) =>
             route.fulfill({ contentType: "text/html", body: GAME }),
         );
-        for (const id of ["gravebell", "cinderdeep"]) {
+        for (const id of ["spritemark", "cinderdeep"]) {
             await page.goto("about:blank");
             await start(page, id);
             const { glass, page: shown } = await page.evaluate(() => {
@@ -639,11 +639,13 @@ test.describe("on a phone", () => {
                 ([red, green, blue]) => red! > 190 && green! > 150 && blue! > 110 && blue! < red!,
             );
         };
-        await start(page, "gravebell");
+        await start(page, "spritemark");
         expect(await asks()).toBe(true);
-        await page.goto("about:blank");
-        await start(page, "knavefall");
-        expect(await asks()).toBe(false);
+        for (const id of ["knavefall", "gravebell"]) {
+            await page.goto("about:blank");
+            await start(page, id);
+            expect(await asks()).toBe(false);
+        }
     });
 
     for (const native of [true, false]) {

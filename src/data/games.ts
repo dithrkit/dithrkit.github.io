@@ -31,6 +31,7 @@ export const GAMES: Game[] = [
         touch: "Drag on the left to walk, and tap Z and X on the right.",
         picture: "gravebell-title",
         still: "gravebell-village",
+        fills: true,
     },
     {
         id: "ritekeeper",
