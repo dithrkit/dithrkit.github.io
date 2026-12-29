@@ -22,6 +22,7 @@ export interface Monitor {
 }
 
 const ROUND = 5; // the corners of the glass
+const LEAST = 14; // the height of a button that its lettering fits in
 
 const OUTLINE = rgb("#050507");
 const SHINE = rgb("#8b8d94");
@@ -59,8 +60,8 @@ export function drawMonitor(
     // A pixel of the case is a whole number of the screen's
     const small = Math.min(room.width, room.height) / (touch ? 236 : 260);
     const dot = Math.max(1, Math.round(small * ratio)) / ratio;
-    // Room for a finger, or for a pointer
-    const chin = Math.ceil((touch ? 40 : 34) / dot) + 6;
+    // Room for a finger, or for a pointer, and for the lettering where the pixels are large
+    const chin = Math.max(LEAST, Math.ceil((touch ? 40 : 34) / dot)) + 6;
     const rim = touch ? 6 : 8;
     const edge = side
         ? { left: rim, top: rim, right: chin, bottom: rim }

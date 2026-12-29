@@ -522,6 +522,36 @@ test("nothing of the arcade scrolls or is cut off, whatever the window", async (
     }
 });
 
+test("the lettering stays in the monitor's buttons, however large its pixels", async ({ page }) => {
+    for (const [width, height] of [
+        [1000, 600],
+        [1920, 1080],
+        [2560, 1440],
+        [3840, 2160],
+    ] as const) {
+        await page.setViewportSize({ width, height });
+        await open(page);
+        // The outline around each button is of one color, with nothing drawn over it
+        const outlines = await page.evaluate(() => {
+            const monitor = document.querySelector<HTMLCanvasElement>("#monitor")!;
+            const all = monitor.getBoundingClientRect();
+            const dot = all.width / monitor.width;
+            const context = monitor.getContext("2d")!;
+            return ["#eject", "#open", "#power"].map((id) => {
+                const box = document.querySelector(id)!.getBoundingClientRect();
+                const at = [box.left - all.left, box.top - all.top, box.width, box.height];
+                const [x, y, wide, high] = at.map((length) => Math.round(length / dot));
+                const ends = [y!, y! + high! - 1].map((row) => {
+                    const { data } = context.getImageData(x!, row, wide!, 1);
+                    return new Set(new Uint32Array(data.buffer)).size;
+                });
+                return Math.max(...ends);
+            });
+        });
+        expect(outlines, `${width}x${height}`).toEqual([1, 1, 1]);
+    }
+});
+
 test.describe("on a phone", () => {
     test.use({
         viewport: { width: 390, height: 664 },
