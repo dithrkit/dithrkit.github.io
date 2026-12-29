@@ -8,8 +8,9 @@ interface Props {
     title: string;
     description: string;
     page: "home" | "features" | "arcade" | "docs" | "lost";
-    /** The color the page ends in, which the footer fades from */
-    last: Field;
+    /** The color the page ends in, which the footer fades from. A page without
+        one has no header or footer */
+    last?: Field;
 }
 
 const { title, description, page, last } = Astro.props;
@@ -27,7 +28,7 @@ const picture = new URL("/social.png", Astro.site);
         {page !== "lost" && <link rel="canonical" href={address} />}
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icon-180.png" />
-        <meta name="theme-color" content="#0c1f2e" />
+        <meta name="theme-color" content={last ? "#0c1f2e" : "#05070c"} />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="dithr" />
         <meta property="og:title" content={title} />
@@ -37,42 +38,46 @@ const picture = new URL("/social.png", Astro.site);
         <meta name="twitter:card" content="summary_large_image" />
     </head>
     <body>
-        <header>
-            <a class="logo" href="/">
-                <img src="/art/logo.svg" alt="dithr, home" width="108" height="36" />
-            </a>
-            <nav aria-label="Main">
-                <a href="/features/" aria-current={page === "features" ? "page" : undefined}>
-                    Features
+        {last && (
+            <header>
+                <a class="logo" href="/">
+                    <img src="/art/logo.svg" alt="dithr, home" width="108" height="36" />
                 </a>
-                <a href="/arcade/" aria-current={page === "arcade" ? "page" : undefined}>
-                    Arcade
-                </a>
-                <a href="/docs/" aria-current={page === "docs" ? "page" : undefined}>
-                    Docs
-                </a>
-                <a href={REPO}>GitHub</a>
-            </nav>
-        </header>
+                <nav aria-label="Main">
+                    <a href="/features/" aria-current={page === "features" ? "page" : undefined}>
+                        Features
+                    </a>
+                    <a href="/arcade/" aria-current={page === "arcade" ? "page" : undefined}>
+                        Arcade
+                    </a>
+                    <a href="/docs/" aria-current={page === "docs" ? "page" : undefined}>
+                        Docs
+                    </a>
+                    <a href={REPO}>GitHub</a>
+                </nav>
+            </header>
+        )}
         <main id={page}>
             <slot />
         </main>
-        <footer style={fade(last, "deep")}>
-            <div class="wrap">
-                <p>
-                    dithr is MIT licensed.{" "}
-                    <a href={`${REPO}/blob/main/examples/LICENSE.md`}>
-                        Some example art is CC BY-NC 4.0
-                    </a>
-                    .
-                </p>
-                <nav aria-label="Footer">
-                    <a href={REPO}>GitHub</a>
-                    <a href="https://www.npmjs.com/package/@dithrkit/sdk">npm</a>
-                    <a href="/docs/editor/">Editor guide</a>
-                    <a href={`${REPO}/blob/main/CHANGELOG.md`}>Changelog</a>
-                </nav>
-            </div>
-        </footer>
+        {last && (
+            <footer style={fade(last, "deep")}>
+                <div class="wrap">
+                    <p>
+                        dithr is MIT licensed.{" "}
+                        <a href={`${REPO}/blob/main/examples/LICENSE.md`}>
+                            Some example art is CC BY-NC 4.0
+                        </a>
+                        .
+                    </p>
+                    <nav aria-label="Footer">
+                        <a href={REPO}>GitHub</a>
+                        <a href="https://www.npmjs.com/package/@dithrkit/sdk">npm</a>
+                        <a href="/docs/editor/">Editor guide</a>
+                        <a href={`${REPO}/blob/main/CHANGELOG.md`}>Changelog</a>
+                    </nav>
+                </div>
+            </footer>
+        )}
     </body>
 </html>

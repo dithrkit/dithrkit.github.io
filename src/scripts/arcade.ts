@@ -1,217 +1,327 @@
 import { GAMES, sourceOf, type Game } from "../data/games";
-import { over } from "../lib/dither";
 import { GAMES_URL } from "../lib/games-url";
-import { bendScreen, canBend, hasStarted } from "./crt";
-import { drawMonitor, type Box } from "./monitor";
+import { playChime } from "./boot";
+import { bend, bendScreen, hasStarted, skipBoot, unbend, type BentScreen } from "./crt";
+import { makeGlass } from "./glass";
+import { drawMonitor, type Box, type Key, type Monitor } from "./monitor";
+import { clamp } from "./pixels";
+import { INSERT, Screen, type Row, type State } from "./screen";
 import { calm, find } from "./util";
 
-const FLIGHT = 420; // from the shelf to the bar
+const REST = 0.08; // the time without a move after which a swipe has ended, in seconds
 const FADE = 3000; // the time without a touch after which the ✕ goes
-const SETTLE = 600; // the longest that the shelf takes to bring a cartridge along
+const FUZZ = 0.32; // of the picture between a game and the arcade, in seconds
+const TUBE = 0.4; // the longest that it takes to go on or off
+const PATIENCE = 20000; // the longest that a game loads unseen: then its page may say why
 
 const stage = find("#stage");
 const glass = find("#glass");
-const still = find<HTMLImageElement>("#still");
-const scrim = find<HTMLCanvasElement>("#scrim");
-const about = find("#about");
-const play = find<HTMLAnchorElement>("#play");
-const track = find("#track");
-const port = find<HTMLImageElement>(".port .cart");
-const full = find<HTMLButtonElement>("#full");
-const leave = find<HTMLButtonElement>("#leave");
-const more = find<HTMLDetailsElement>("#more");
-const share = find<HTMLButtonElement>("#share");
+const picture = find<HTMLCanvasElement>("#picture");
 const monitor = find<HTMLCanvasElement>("#monitor");
-const crt = find<HTMLButtonElement>("#crt");
-const places = [...track.querySelectorAll<HTMLAnchorElement>("[data-game]")];
+const controls = find("#controls");
+const play = find<HTMLAnchorElement>("#play");
+const about = find("#about");
+const menu = find("#menu");
+const leave = find<HTMLButtonElement>("#leave");
+const keys = {
+    eject: find<HTMLButtonElement>("#eject"),
+    menu: find<HTMLButtonElement>("#open"),
+    power: find<HTMLButtonElement>("#power"),
+};
+const spots = [...controls.querySelectorAll<HTMLElement>("[data-spot]")];
+const places = spots.filter((one): one is HTMLAnchorElement => Boolean(one.dataset["game"]));
 const touch = matchMedia("(pointer: coarse)");
 
-let shown: Game | null = null;
+const screen = new Screen(GAMES);
+const show = makeGlass(picture, () => screen.change());
+
 let inside: Game | null = null;
 let frame: HTMLIFrameElement | null = null;
 /** Counts what the visitor asked for, so that a game on its way gives up for a newer one */
 let job = 0;
-/** Takes the bent screen off the game that plays */
-let flatten: (() => void) | null = null;
+let bent: BentScreen | null = null;
+let stopSkipping: (() => void) | null = null;
+let hush: (() => void) | null = null;
+let lined = stored(localStorage, "arcade-crt") !== "off";
+/** Whether a phone's game has all of the window, without the monitor */
+let bare = false;
+let turnedAt = -9;
+let fuzzAt = -9;
+let pressed: Key | null = null;
 
+const seconds = (): number => performance.now() / 1000;
 const page = (game: Game): string => `${GAMES_URL}${game.id}/`;
-const gameOf = (place: HTMLElement): Game => GAMES.find(({ id }) => id === place.dataset["game"])!;
-const placeOf = (game: Game): HTMLAnchorElement =>
-    places.find((place) => place.dataset["game"] === game.id)!;
+const front = (): Game => GAMES[screen.chosen]!;
 
-/** Shows a game on the stage, without starting it. */
-function show(game: Game): void {
-    if (game === shown) return;
-    shown = game;
-    for (const place of places) place.classList.toggle("shown", gameOf(place) === game);
-    still.src = `/screens/${game.still}.png`;
-    still.classList.remove("new");
-    still.getBoundingClientRect(); // so that the animation starts over
-    still.classList.add("new");
-    const [text, keys] = about.querySelectorAll("p");
-    find("h1", about).textContent = game.title;
-    text!.textContent = game.text;
-    keys!.textContent = touch.matches ? game.touch : game.keys;
-    play.href = page(game);
-    drawScrim();
+function stored(where: Storage, name: string, value?: string): string | null {
+    try {
+        if (value !== undefined) where.setItem(name, value);
+        return where.getItem(name);
+    } catch {
+        return null; // Nothing can be kept here
+    }
 }
 
-/** Darkens the picture behind the words, by the same dither as the rest of the site. */
-function drawScrim(): void {
-    const scale = 4;
-    const width = (scrim.width = Math.ceil(glass.clientWidth / scale));
-    const height = (scrim.height = Math.ceil(glass.clientHeight / scale));
-    const context = scrim.getContext("2d");
-    if (!context || !width || !height) return;
-    const image = context.createImageData(width, height);
-    const words = about.getBoundingClientRect();
-    const box = glass.getBoundingClientRect();
-    const narrow = box.width < 700;
-    const right = (words.right - box.left) / scale;
-    const top = (words.top - box.top) / scale;
-    for (let y = 0, i = 0; y < height; y++) {
-        for (let x = 0; x < width; x++, i += 4) {
-            // All dark behind the words, and thinner away from them
-            const dark = narrow ? 1 - (top + 8 - y) / 26 : 1 - (x - right) / (width * 0.3);
-            image.data.set([12, 31, 46, over(dark, x, y) ? 242 : 0], i);
-        }
-    }
-    context.putImageData(image, 0, 0);
-}
-
-/**
- * The largest box of the game's shape on the stage, or the glass of the monitor on it, which
- * takes any shape for a game that fills.
- */
-function roomFor(game: Game): Box {
-    const { clientWidth: wide, clientHeight: high } = glass;
-    const shape = game.width / game.height;
-    if (stage.classList.contains("crt")) {
-        return drawMonitor(monitor, { width: wide, height: high }, game.fills ? undefined : shape);
-    }
-    const width = Math.min(wide, high * shape);
-    const height = width / shape;
-    return { left: (wide - width) / 2, top: (high - height) / 2, width, height };
-}
-
-/**
- * A game that fills gets all of the stage or the glass. One that keeps its shape gets a page of
- * whole screen pixels for each of its own, which is scaled down to its box.
- */
-function fitFrame(): void {
-    if (!frame || !inside) return;
-    if (inside.fills && !stage.classList.contains("crt")) {
-        Object.assign(frame.style, { inset: "0", width: "100%", height: "100%", transform: "" });
-        return;
-    }
-    const box = roomFor(inside);
-    let { width, height } = box;
-    if (!inside.fills) {
-        const dots = devicePixelRatio || 1;
-        const scale = Math.max(1, Math.ceil((width * dots) / inside.width - 0.02));
-        width = Math.ceil((inside.width * scale) / dots);
-        height = Math.ceil((inside.height * scale) / dots);
-    }
-    Object.assign(frame.style, {
-        inset: "auto",
-        left: `${box.left}px`,
-        top: `${box.top}px`,
+/** Puts an element over a box, in CSS pixels. */
+function cover(element: HTMLElement, { left, top, width, height }: Box): void {
+    Object.assign(element.style, {
+        left: `${left}px`,
+        top: `${top}px`,
         width: `${width}px`,
         height: `${height}px`,
-        transform: inside.fills ? "" : `scale(${box.width / width}, ${box.height / height})`,
     });
 }
 
-/** Whether the monitor is wanted: as chosen before, or else where a mouse is, not a finger. */
-function wantsMonitor(): boolean {
-    try {
-        const chosen = localStorage.getItem("arcade-crt");
-        if (chosen) return chosen === "on";
-    } catch {
-        // Nothing can be kept here
-    }
-    return !touch.matches;
+// --- What is where ---
+
+function drawCase(): Monitor {
+    const room = { width: stage.clientWidth, height: stage.clientHeight };
+    const side = isSide();
+    const look = { on: screen.state !== "off", loaded: Boolean(inside), pressed };
+    return drawMonitor(monitor, room, { touch: touch.matches, side }, look);
 }
 
-/** Puts the monitor around the game, or takes it away. */
-function setMonitor(on: boolean): void {
-    stage.classList.toggle("crt", on);
-    crt.setAttribute("aria-pressed", String(on));
-    flatten?.();
-    flatten = null;
-    fitFrame();
-    if (on) bendSoon(job);
+/** Whether this is a phone on its side, whose height is what is short */
+function isSide(): boolean {
+    const { clientWidth: width, clientHeight: height } = stage;
+    return touch.matches && width > height && height < 520;
 }
+
+function layOut(): void {
+    if (!stage.clientWidth || !stage.clientHeight) return;
+    const { glass: box, keys: at } = drawCase();
+    monitor.hidden = bare;
+    find("#keys").hidden = bare;
+    const all = { left: 0, top: 0, width: stage.clientWidth, height: stage.clientHeight };
+    cover(glass, bare ? all : box);
+    for (const [key, place] of Object.entries(at)) cover(keys[key as Key], place);
+    const dots = devicePixelRatio || 1;
+    picture.width = Math.round(glass.clientWidth * dots);
+    picture.height = Math.round(glass.clientHeight * dots);
+    screen.resize(picture.width, picture.height, touch.matches, isSide());
+    fitFrame();
+}
+
+/**
+ * The game's page has all of the glass. For a game that keeps its shape it has whole screen
+ * pixels for each of the game's, and is scaled down so that the game is as large as it can be.
+ */
+function fitFrame(): void {
+    screen.hint = null;
+    if (!frame || !inside) return;
+    const { clientWidth: wide, clientHeight: high } = glass;
+    let scale = 1;
+    if (!inside.fills) {
+        const dots = devicePixelRatio || 1;
+        const each = Math.min(wide / inside.width, high / inside.height);
+        const whole = Math.max(1, Math.ceil(each * dots - 0.02));
+        scale = whole / dots / each;
+        const upright = touch.matches && wide < high;
+        if (upright && screen.state === "play") {
+            screen.hint = 0.5 + (each * inside.height) / high / 2;
+        }
+    }
+    Object.assign(frame.style, {
+        width: `${Math.ceil(wide * scale)}px`,
+        height: `${Math.ceil(high * scale)}px`,
+        transform: scale === 1 ? "" : `scale(${1 / scale})`,
+    });
+    screen.change();
+}
+
+/** Lays the links and buttons over what was drawn for them. */
+function placeSpots(): void {
+    const { clientWidth: width, clientHeight: height } = glass;
+    /** Where a place of the screen shows on the glass, in CSS pixels */
+    const at = (x: number, y: number): [number, number] => {
+        const [u, v] = unbend((x / screen.width) * 2 - 1, (y / screen.height) * 2 - 1);
+        return [((u + 1) / 2) * width, ((v + 1) / 2) * height];
+    };
+    for (const one of spots) {
+        const box = screen.spots.get(one.dataset["spot"]!);
+        one.classList.toggle("away", !box);
+        if (!box) continue;
+        const [left, top] = at(box.left, box.top);
+        const [right, bottom] = at(box.left + box.width, box.top + box.height);
+        cover(one, { left, top, width: right - left, height: bottom - top });
+    }
+}
+
+// --- What the glass shows ---
+
+function setState(state: State): void {
+    screen.go(state, seconds());
+    stage.dataset["state"] = state;
+    keys.eject.disabled = !inside;
+    keys.power.setAttribute("aria-pressed", String(state !== "off"));
+    drawCase();
+}
+
+/** How far the beam of the tube has opened, across and up. */
+function opening(now: number): readonly [number, number] {
+    const since = calm.matches ? 9 : now - turnedAt;
+    if (screen.state !== "off") {
+        return [clamp(since / 0.14, 0.01), clamp((since - 0.12) / 0.2, 0.006)];
+    }
+    return [clamp(1.15 - Math.max(0, since - 0.16) / 0.2), Math.max(0.006, 1 - since / 0.16)];
+}
+
+let wasMoving = false;
+function draw(): void {
+    requestAnimationFrame(draw);
+    const now = seconds();
+    if (screen.state === "boot" && screen.booted(now)) setState("home");
+    const fuzz = calm.matches ? 0 : clamp(1 - (now - fuzzAt) / FUZZ);
+    const moving = fuzz > 0 || now - turnedAt < TUBE + 0.1;
+    // One more after the last, which shows it at rest
+    const drawn = screen.draw(now);
+    if (!drawn && !moving && !wasMoving) return;
+    wasMoving = moving;
+    if (drawn) placeSpots();
+    const open = opening(now);
+    show?.(screen.canvas, { open, fuzz, rows: screen.height, lined, time: now });
+}
+
+/** Shows a game's cartridge in front, without starting it. */
+function choose(game: Game, { focus = false, jump = false } = {}): void {
+    const i = GAMES.indexOf(game);
+    if (jump) screen.jump(i);
+    screen.chosen = i;
+    screen.change();
+    play.href = page(game);
+    play.setAttribute("aria-label", `Play ${game.title}`);
+    const how = touch.matches ? game.touch : game.keys;
+    about.textContent = `${game.title}. ${game.text} ${how}`;
+    if (!focus) return;
+    const place = places[i]!;
+    // One that comes from outside the glass has no place there yet
+    place.classList.remove("away");
+    place.focus({ preventScroll: true });
+}
+
+function boot(sound: boolean): void {
+    stored(sessionStorage, "arcade-booted", "yes");
+    if (calm.matches) return setState("home");
+    screen.skipped = -1;
+    setState("boot");
+    hush = sound ? playChime() : null;
+}
+
+function skip(): void {
+    if (screen.state !== "boot" || screen.skipped >= 0) return;
+    screen.skipped = seconds();
+    hush?.();
+}
+
+function power(): void {
+    closeMenu();
+    hush?.();
+    turnedAt = seconds();
+    if (screen.state === "off") return boot(true);
+    const playing = Boolean(inside);
+    takeOut();
+    setState("off");
+    if (playing) history.back();
+}
+
+// --- Games ---
 
 /** Bends the game's picture once there is one. */
 function bendSoon(mine: number): void {
-    if (mine !== job || flatten || !stage.classList.contains("crt")) return;
+    if (mine !== job || bent) return;
     // The page of another site can't be read: there the game stays flat in the monitor
     if (!frame?.contentDocument) return;
-    if (hasStarted(frame)) flatten = bendScreen(frame);
+    if (hasStarted(frame)) bent = bendScreen(frame, lined);
     else setTimeout(bendSoon, 50, mine);
 }
 
-/** The cartridge's way from its place on the shelf into the bar. */
-async function fly(game: Game, from: DOMRect): Promise<void> {
-    port.src = `/carts/${game.id}.png`;
-    port.hidden = false;
-    if (calm.matches) return;
-    const to = port.getBoundingClientRect();
-    if (!to.width) return; // a phone on its side has no such place
-    const ghost = Object.assign(new Image(), { src: port.src, className: "ghost", alt: "" });
-    ghost.style.cssText = `left:${to.left}px;top:${to.top}px;width:${to.width}px`;
-    document.body.append(ghost);
-    port.classList.add("up");
-    const start = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`;
-    await ghost.animate(
-        [
-            { transform: start },
-            { transform: "translateY(-70px)", offset: 0.8 },
-            { transform: "none" },
-        ],
-        { duration: FLIGHT, easing: "steps(18)" },
-    ).finished;
-    ghost.remove();
-    port.classList.remove("up");
+/** Resolves once a game's page has something to show: the game, or what went wrong. */
+async function opened(loading: HTMLIFrameElement): Promise<void> {
+    await new Promise((done) => loading.addEventListener("load", done, { once: true }));
+    const { contentDocument: inner, contentWindow: player } = loading;
+    if (!inner?.querySelector("#canvas")) return;
+    let failed = false;
+    player?.addEventListener("dithr:error", () => (failed = true));
+    const until = performance.now() + PATIENCE;
+    while (loading.isConnected && !failed && performance.now() < until) {
+        if (hasStarted(loading) && !inner.getElementById("dithr-boot")) return;
+        await new Promise((done) => setTimeout(done, 16));
+    }
 }
 
 async function insert(game: Game): Promise<void> {
     const mine = ++job;
-    show(game);
-    frame?.remove();
-    flatten = null;
-    const from = find("img", placeOf(game)).getBoundingClientRect();
+    choose(game);
+    screen.place = screen.chosen;
     inside = game;
-    stage.dataset["state"] = "load";
-    stage.dataset["shape"] = game.fills ? "any" : "wide";
-    find("#title").textContent = game.title;
-    find("#keys").textContent = game.keys;
-    find("#how").textContent = touch.matches ? game.touch : game.keys;
-    find<HTMLAnchorElement>("#own").href = page(game);
-    find<HTMLAnchorElement>("#source").href = sourceOf(game);
-    more.open = false;
-    scrollTo({ top: 0 });
+    setState(calm.matches ? "load" : "insert");
 
     const loading = document.createElement("iframe");
     loading.title = game.title;
     loading.allow = "autoplay; fullscreen; gamepad; screen-wake-lock";
-    loading.hidden = true;
+    loading.className = "waits";
     loading.src = page(game);
-    const loaded = new Promise((done) => loading.addEventListener("load", done, { once: true }));
     frame = loading;
     fitFrame();
-    monitor.before(loading);
-    await Promise.all([loaded, fly(game, from)]);
+    picture.before(loading);
+    stopSkipping = skipBoot(loading);
+    let ready = false;
+    const open = opened(loading).then(() => (ready = true));
+    if (!calm.matches) await new Promise((done) => setTimeout(done, INSERT * 1000));
     if (mine !== job) return;
-    stage.dataset["state"] = "play";
-    loading.hidden = false;
-    loading.focus({ preventScroll: true });
+    if (!ready) setState("load");
+    await open;
+    if (mine !== job) return;
+
+    stopSkipping();
+    fuzzAt = seconds();
+    setState("play");
+    loading.classList.remove("waits");
+    fitFrame();
+    if (!screen.menu) loading.focus({ preventScroll: true });
     bendSoon(mine);
     for (const type of ["pointerdown", "pointermove"]) {
         loading.contentDocument?.addEventListener(type, reveal, { passive: true });
     }
 }
+
+function takeOut(): void {
+    job++;
+    stopSkipping?.();
+    frame?.remove();
+    frame = null;
+    bent = null;
+    inside = null;
+    unfill();
+}
+
+/** Starts the one in front, as a step of its own in the history. */
+function start(): void {
+    if (screen.state !== "home") return;
+    const { id } = front();
+    history.replaceState(null, "", `#${id}`);
+    history.pushState(null, "", `#${id}`);
+    void insert(front());
+}
+
+/**
+ * The address has the game that was chosen, and playing it is a step of its own in the
+ * history. So Back takes the cartridge out, and no link or step starts a game by itself.
+ */
+function follow(): void {
+    closeMenu();
+    const played = inside;
+    takeOut();
+    const game = GAMES.find(({ id }) => id === location.hash.slice(1));
+    if (game) choose(game, { jump: true });
+    if (!played) return;
+    fuzzAt = seconds();
+    setState("home");
+    // Where it was taken from, so that the next one is a key away
+    choose(game ?? played, { focus: true });
+}
+
+// --- All of the screen ---
 
 let fading = 0;
 
@@ -220,198 +330,332 @@ function reveal(): void {
     clearTimeout(fading);
     leave.classList.remove("faded");
     // The touches on a page of another site can't be seen, so there it could not come back
-    if (!frame?.contentDocument) return;
+    if (!bare || !frame?.contentDocument) return;
     fading = window.setTimeout(() => leave.classList.add("faded"), FADE);
 }
 
-/** Gives the game the whole screen, or the whole window where a page can't have the screen. */
+const isFull = (): boolean => bare || Boolean(document.fullscreenElement);
+
+/**
+ * Gives the monitor the whole screen. On a phone a game gets all of it, without the monitor, or
+ * all of the window where a page can't have the screen.
+ */
 async function fill(): Promise<void> {
-    more.open = false;
-    stage.classList.add("full");
-    reveal();
-    frame?.focus({ preventScroll: true });
+    if (touch.matches && inside) {
+        bare = true;
+        leave.hidden = false;
+        reveal();
+        layOut();
+    }
     try {
         await stage.requestFullscreen({ navigationUI: "hide" });
     } catch {
-        // Refused, or there is no such thing: the window it is
+        // Refused, or there is no such thing
     }
 }
 
 function unfill(): void {
-    stage.classList.remove("full");
     if (document.fullscreenElement) void document.exitFullscreen();
+    if (!bare) return;
+    bare = false;
+    leave.hidden = true;
+    layOut();
     frame?.focus({ preventScroll: true });
 }
 
-function eject(): void {
-    if (!inside) return;
-    unfill();
+// --- The menu ---
+
+/** The rows of the menu that make sense now, as they are on the page. */
+function rows(): HTMLElement[] {
+    const now = inside ? "play" : "home";
+    const canFill = document.fullscreenEnabled || (touch.matches && Boolean(inside));
+    return [...menu.querySelectorAll<HTMLElement>("[data-spot]")].filter((row) => {
+        if (row.dataset["spot"] === "full" && !canFill && !isFull()) return false;
+        return !row.dataset["for"] || row.dataset["for"] === now;
+    });
+}
+
+function fillMenu(): void {
+    find("[data-spot=resume]", menu).textContent = inside ? "Keep playing" : "Back";
+    find("[data-spot=full]", menu).textContent = isFull() ? "Exit fullscreen" : "Fullscreen";
+    find("[data-spot=crt]", menu).setAttribute("aria-pressed", String(lined));
+    find<HTMLAnchorElement>("[data-spot=source]", menu).href = sourceOf(front());
+    const shown = rows();
+    for (const row of menu.querySelectorAll<HTMLElement>("[data-spot]")) {
+        row.hidden = !shown.includes(row);
+    }
+    if (!screen.menu) return;
+    screen.menu.rows = shown.map((row): Row => {
+        const name = row.dataset["spot"]!;
+        const label = row.textContent.trim();
+        return {
+            name,
+            label,
+            hot: name === "out",
+            ...(name === "crt" && { value: lined ? "On" : "Off" }),
+        };
+    });
+    screen.change();
+}
+
+function openMenu(): void {
+    if (screen.menu || ["off", "boot", "insert"].includes(screen.state)) return;
     const game = inside;
-    job++;
-    frame?.remove();
-    frame = null;
-    flatten = null;
-    inside = null;
-    port.hidden = true;
-    stage.dataset["state"] = "pick";
-    scrollTo({ top: 0, behavior: "instant" });
-    // Where it was taken from, so that the next one is a swipe or a key away
-    bring(game, "instant");
-    placeOf(game).focus({ preventScroll: true });
+    const how = touch.matches ? game?.touch : game?.keys;
+    const title = game?.title ?? "Menu";
+    screen.menu = { title, text: how ?? "", rows: [], row: 0, since: seconds() };
+    fillMenu();
+    menu.hidden = false;
+    controls.classList.add("asked");
+    // Laid out before it takes the keyboard, as what is away can't
+    for (const row of rows()) row.classList.remove("away");
+    rows()[0]!.focus({ preventScroll: true });
 }
 
-let bringing = 0;
-
-/** How far the shelf scrolls to have a cartridge in the middle, or as near as it gets. */
-function middleOf(place: HTMLElement): number {
-    const to = place.offsetLeft + place.offsetWidth / 2 - track.clientWidth / 2;
-    return Math.min(Math.max(to, 0), track.scrollWidth - track.clientWidth);
+function closeMenu(): void {
+    if (!screen.menu) return;
+    screen.menu = null;
+    menu.hidden = true;
+    controls.classList.remove("asked");
+    screen.change();
+    if (screen.state === "play") frame?.focus({ preventScroll: true });
+    else keys.menu.focus({ preventScroll: true });
 }
 
-/**
- * Scrolls the shelf to a cartridge. Not by scrollIntoView, which scrolls the page too while
- * the shelf is still on its way up.
- */
-function bring(game: Game, behavior: ScrollBehavior = calm.matches ? "instant" : "smooth"): void {
-    const place = placeOf(game);
-    const { offsetLeft: left, offsetWidth: width } = place;
-    const { clientWidth: view, scrollLeft: at } = track;
-    const margin = 56; // the buttons at the shelf's ends
-    let to = at;
-    if (touch.matches) to = middleOf(place);
-    else if (left < at + margin) to = left - margin;
-    else if (left + width > at + view - margin) to = left + width - view + margin;
-    // The cartridges that pass the middle on the way are not the one that was chosen
-    clearTimeout(bringing);
-    bringing = window.setTimeout(() => (bringing = 0), SETTLE);
-    track.scrollTo({ left: to, behavior });
+function setLines(): void {
+    lined = !lined;
+    stored(localStorage, "arcade-crt", lined ? "on" : "off");
+    bent?.setLines(lined);
+    fillMenu();
 }
 
-function choose(game: Game): void {
-    show(game);
-    bring(game);
+async function copyLink(): Promise<void> {
+    if (!inside) return;
+    const link = new URL(page(inside), location.href).href;
+    try {
+        await navigator.clipboard.writeText(link);
+        closeMenu();
+        screen.say("Link copied", seconds());
+    } catch {
+        location.assign(link);
+    }
 }
 
-/**
- * The address has the game that was chosen, and playing it is a step of its own in the
- * history. So Back takes the cartridge out, and no link or step starts a game by itself.
- */
-function follow(): void {
-    eject();
-    const game = GAMES.find(({ id }) => id === location.hash.slice(1));
-    if (!game) return;
-    show(game);
-    bring(game, "instant");
+const ACTS: Record<string, () => void> = {
+    resume: closeMenu,
+    full: () => {
+        const full = isFull();
+        closeMenu();
+        if (full) unfill();
+        else void fill();
+    },
+    crt: setLines,
+    share: () => void copyLink(),
+    out: () => history.back(),
+    play: start,
+};
+
+// --- Fingers, pointers and keys ---
+
+/** Whether a click is for this page, and not to open a tab. */
+const isPlain = (event: MouseEvent): boolean =>
+    !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
+interface Drag {
+    from: number;
+    place: number;
+    x: number;
+    time: number;
+    speed: number;
+    moved: boolean;
 }
 
-/** Without the script, and for a click that opens a tab, a link has the game's own page. */
-function onClick(link: HTMLAnchorElement, act: () => void): void {
-    link.addEventListener("click", (event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+function listen(): void {
+    let drag: Drag | null = null;
+    /** Where a pointer is across the screen, in its own pixels */
+    function across(event: PointerEvent): number {
+        const { left, top, width, height } = glass.getBoundingClientRect();
+        const [x] = bend(
+            ((event.clientX - left) / width) * 2 - 1,
+            ((event.clientY - top) / height) * 2 - 1,
+        );
+        return ((x + 1) / 2) * screen.width;
+    }
+    controls.addEventListener("pointerdown", (event) => {
+        if (screen.state === "boot") return skip();
+        if (screen.state !== "home" || screen.menu || event.button) return;
+        const x = across(event);
+        const time = seconds();
+        drag = { from: x, place: screen.place, x, time, speed: 0, moved: false };
+    });
+    addEventListener("pointermove", (event) => {
+        if (!drag) return;
+        const x = across(event);
+        const by = x - drag.from;
+        if (!drag.moved && Math.abs(by) < 6) return;
+        drag.moved = true;
+        const time = seconds();
+        const passed = Math.max(0.004, time - drag.time);
+        // What was before a rest counts for nothing
+        const before = passed > REST ? 0 : 0.6 * drag.speed;
+        Object.assign(drag, { x, time, speed: before + (0.4 * (x - drag.x)) / passed });
+        screen.held = true;
+        screen.place = clamp(drag.place - by / screen.gap, -0.35, GAMES.length - 0.65);
+        const near = GAMES[clamp(Math.round(screen.place), 0, GAMES.length - 1)]!;
+        if (near !== front()) choose(near);
+    });
+    let dragged = false;
+    function letGo(): void {
+        if (!drag) return;
+        const { moved } = drag;
+        const speed = seconds() - drag.time > REST ? 0 : drag.speed;
+        drag = null;
+        screen.held = false;
+        dragged = moved;
+        if (!moved) return;
+        // A quick swipe goes on for a bit
+        const to = Math.round(screen.place - (speed * 0.16) / screen.gap);
+        choose(GAMES[clamp(to, 0, GAMES.length - 1)]!);
+    }
+    addEventListener("pointerup", letGo);
+    addEventListener("pointercancel", letGo);
+    controls.addEventListener("dragstart", (event) => event.preventDefault());
+
+    controls.addEventListener("click", (event) => {
+        const wasDragged = dragged;
+        dragged = false;
+        const { target } = event;
+        const one = target instanceof Element ? target.closest<HTMLElement>("[data-spot]") : null;
+        if (wasDragged) return event.preventDefault();
+        if (screen.state === "off") return power();
+        // Beside the menu, but not on its frame
+        if (!one && screen.menu) {
+            const panel = screen.spots.get("panel");
+            const { left, top, width, height } = glass.getBoundingClientRect();
+            const x = ((event.clientX - left) / width) * screen.width;
+            const y = ((event.clientY - top) / height) * screen.height;
+            const within =
+                panel &&
+                x >= panel.left &&
+                y >= panel.top &&
+                x < panel.left + panel.width &&
+                y < panel.top + panel.height;
+            if (!within) closeMenu();
+        }
+        if (!one || !isPlain(event)) return;
+        const { spot, game: id } = one.dataset;
+        const game = GAMES.find((other) => other.id === id);
+        const act = game ? () => (game === front() ? start() : choose(game)) : ACTS[spot!];
+        if (!act) return;
         event.preventDefault();
         act();
     });
-}
-
-onClick(play, () => {
-    if (!shown || inside) return;
-    history.replaceState(null, "", `#${shown.id}`);
-    history.pushState(null, "", `#${shown.id}`);
-    void insert(shown);
-});
-for (const place of places) {
-    onClick(place, () => {
-        choose(gameOf(place));
-        play.focus({ preventScroll: true }); // so that Enter, once more, plays it
-    });
-    place.addEventListener("focus", () => show(gameOf(place)));
-}
-track.addEventListener("pointerdown", () => {
-    clearTimeout(bringing);
-    bringing = 0;
-});
-/** The width the shelf had when it was last put in order */
-let width = track.clientWidth;
-track.addEventListener("scroll", () => {
-    if (!touch.matches || inside || bringing) return;
-    // A phone that is turned moves the shelf by itself, which chooses nothing
-    if (track.clientWidth !== width) return;
-    const away = (place: HTMLElement) => Math.abs(middleOf(place) - track.scrollLeft);
-    const least = Math.min(...places.map(away));
-    // On a tablet the first few can't get to the middle, and the one chosen of them stays
-    const near = places.filter((place) => away(place) < least + 1);
-    if (shown && near.includes(placeOf(shown))) return;
-    show(gameOf(near[0]!));
-});
-addEventListener("keydown", (event) => {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!step || inside || event.metaKey || event.altKey || event.ctrlKey) return;
-    const next = places[places.findIndex((place) => gameOf(place) === shown) + step];
-    if (!next) return;
-    event.preventDefault();
-    next.focus({ preventScroll: true });
-    bring(gameOf(next));
-});
-for (const [id, way] of [
-    ["#back", -1],
-    ["#on", 1],
-] as const) {
-    find(id).addEventListener("click", () => {
-        track.scrollBy({
-            left: way * track.clientWidth * 0.7,
-            behavior: calm.matches ? "instant" : "smooth",
+    let turned = 0;
+    controls.addEventListener(
+        "wheel",
+        (event) => {
+            const { deltaX, deltaY } = event;
+            if (screen.state !== "home" || screen.menu) return;
+            if (Math.abs(deltaX) < Math.abs(deltaY)) return;
+            event.preventDefault();
+            turned += deltaX;
+            if (Math.abs(turned) < 60) return;
+            choose(GAMES[clamp(screen.chosen + Math.sign(turned), 0, GAMES.length - 1)]!);
+            turned = 0;
+        },
+        { passive: false },
+    );
+    for (const one of spots) {
+        const name = one.dataset["spot"]!;
+        const row = (): number => screen.menu?.rows.findIndex((each) => each.name === name) ?? -1;
+        one.addEventListener("pointerenter", (event) => {
+            if (event.pointerType === "touch") return;
+            screen.over = name;
+            if (screen.menu && row() >= 0) screen.menu.row = row();
         });
-    });
-}
-function ends(): void {
-    find("#back").hidden = track.scrollLeft < 8;
-    find("#on").hidden = track.scrollLeft > track.scrollWidth - track.clientWidth - 8;
-}
-track.addEventListener("scroll", ends);
-find("#eject").addEventListener("click", () => history.back());
-full.addEventListener("click", () => void fill());
-leave.addEventListener("click", unfill);
-document.addEventListener("fullscreenchange", () => {
-    if (!document.fullscreenElement) unfill();
-});
-share.addEventListener("click", async () => {
-    if (!inside) return;
-    try {
-        await navigator.clipboard.writeText(new URL(page(inside), location.href).href);
-        share.textContent = "Copied";
-        setTimeout(() => (share.textContent = "Copy link"), 1600);
-    } catch {
-        location.assign(page(inside));
+        one.addEventListener("pointerleave", () => (screen.over = ""));
+        one.addEventListener("focus", () => {
+            if (screen.menu && row() >= 0) screen.menu.row = row();
+            const game = GAMES.find(({ id }) => id === one.dataset["game"]);
+            // By the Tab key, and not by a click, which chooses by itself
+            if (game && one.matches(":focus-visible")) choose(game);
+        });
     }
-});
-if (canBend()) {
-    // A phone's bar has no room left for it
-    if (touch.matches) find("#how").after(crt);
-    setMonitor(wantsMonitor());
-    crt.addEventListener("click", () => {
-        const on = !stage.classList.contains("crt");
-        setMonitor(on);
-        try {
-            localStorage.setItem("arcade-crt", on ? "on" : "off");
-        } catch {
-            // Then it lasts for this visit
-        }
-        if (!more.open) frame?.focus({ preventScroll: true });
-    });
-} else {
-    crt.hidden = true;
-}
-addEventListener("popstate", follow);
-history.scrollRestoration = "manual";
-new ResizeObserver(() => {
-    fitFrame();
-    drawScrim();
-    if (track.clientWidth !== width) {
-        width = track.clientWidth;
-        if (shown && !inside) bring(shown, "instant");
-    }
-    ends();
-}).observe(glass);
 
-show(GAMES[0]!);
-follow();
+    for (const [key, act] of [
+        ["eject", () => inside && history.back()],
+        ["menu", () => (screen.menu ? closeMenu() : openMenu())],
+        ["power", power],
+    ] as const) {
+        const button = keys[key];
+        button.addEventListener("click", act);
+        for (const type of ["pointerdown", "pointerup", "pointerleave", "pointercancel"]) {
+            button.addEventListener(type, () => {
+                pressed = type === "pointerdown" ? key : null;
+                drawCase();
+            });
+        }
+    }
+    addEventListener("keydown", onKey);
+    leave.addEventListener("click", unfill);
+    document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement) unfill();
+        if (screen.menu) fillMenu();
+    });
+    addEventListener("popstate", () => {
+        // A step back that taking the plug out made
+        if (screen.state !== "off") follow();
+    });
+}
+
+function onKey(event: KeyboardEvent): void {
+    if (event.metaKey || event.altKey || event.ctrlKey) return;
+    const { key } = event;
+    if (screen.state === "boot") {
+        if (key.length > 1 && !/^(Enter|Escape|Arrow)/.test(key)) return;
+        event.preventDefault();
+        return skip();
+    }
+    if (key === "Escape") {
+        // The one that leaves fullscreen is the browser's
+        if (screen.menu) closeMenu();
+        else openMenu();
+        return;
+    }
+    if (screen.menu) {
+        const step = { ArrowUp: -1, ArrowDown: 1 }[key];
+        const all = rows();
+        if (step) event.preventDefault();
+        if (step) all[(screen.menu.row + step + all.length) % all.length]!.focus();
+        if (key !== "Tab") return;
+        // The keyboard stays in the menu
+        const at = all.indexOf(document.activeElement as HTMLElement) + (event.shiftKey ? -1 : 1);
+        event.preventDefault();
+        all[(at + all.length) % all.length]!.focus();
+        return;
+    }
+    if (screen.state !== "home") return;
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[key];
+    const next = step && GAMES[screen.chosen + step];
+    if (next) {
+        event.preventDefault();
+        choose(next, { focus: true });
+    } else if (key === "Enter" && !(event.target as Element).closest("a, button")) {
+        start();
+    }
+}
+
+document.documentElement.classList.remove("starting");
+if (show) {
+    stage.classList.add("on");
+    history.scrollRestoration = "manual";
+    choose(GAMES[0]!, { jump: true });
+    follow();
+    listen();
+    turnedAt = seconds();
+    if (stored(sessionStorage, "arcade-booted")) setState("home");
+    else boot(true);
+    new ResizeObserver(layOut).observe(stage);
+    layOut();
+    requestAnimationFrame(draw);
+}

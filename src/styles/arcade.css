@@ -1,426 +1,135 @@
-/* The arcade: the stage is all of the first screen. A shelf of cartridges stands on its lower
-   edge until one plays, and then only a bar is left there. */
+/* The arcade: a monitor has all of the page. What its glass shows is drawn on #picture, and the
+   real links and buttons lie over it, unseen, for every way to press them. */
 #arcade {
     min-height: 0;
 }
 .stage {
-    --bar: 64px;
-    --cart: clamp(88px, 17vh, 152px);
-    --shelf: calc(var(--cart) * 0.883 + 66px);
-    position: relative;
-    height: calc(100vh - 60px);
-    height: calc(100svh - 60px);
-    min-height: 280px;
-    overflow: clip; /* hidden could still be scrolled, to the shelf that waits below */
     background: #05070c;
 }
-.glass {
-    position: absolute;
-    inset: 0 0 var(--bar);
-    overflow: hidden;
-}
-.still,
-.scrim {
-    position: absolute;
+/* Until the script knows whether it can draw the screen */
+.starting .stage {
+    position: fixed;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    image-rendering: pixelated;
-}
-.still {
-    object-fit: cover;
-    height: calc(100% - var(--shelf) + var(--bar));
-}
-.still.new {
-    animation: channel 0.24s steps(6);
-}
-@keyframes channel {
-    from {
-        clip-path: inset(49% 0);
-    }
-    to {
-        clip-path: inset(0);
-    }
-}
-.about {
-    position: absolute;
-    left: max(4vw, 16px);
-    bottom: calc(var(--shelf) - var(--bar) + 28px);
-    max-width: 460px;
-    display: grid;
-    gap: 12px;
-    justify-items: start;
-}
-.about h1 {
-    font-size: clamp(40px, 9vh, 80px);
-    line-height: 1;
-}
-#arcade .about p {
-    color: var(--cream);
-}
-#arcade .about .keys {
-    color: var(--soft);
-}
-.about .btn {
-    margin-top: 6px;
-    padding-inline: 36px;
-}
-.wait {
-    position: absolute;
-    inset: 0;
-    display: none;
-    place-items: center;
-    font:
-        20px/1 MaveeB,
-        monospace;
-}
-.glass iframe {
-    position: absolute;
-    border: 0;
-    transform-origin: 0 0;
-}
-.glass iframe[hidden] {
-    display: block !important;
     visibility: hidden;
 }
-/* The frame of a monitor over the edges of the game, with its glass left open */
-.monitor {
-    position: absolute;
-    display: none;
-    image-rendering: pixelated;
-    pointer-events: none;
-}
-.stage.crt:not([data-state="pick"]) .monitor {
-    display: block;
-}
-/* Beside a game that keeps its shape, its own picture goes on, darkened */
-[data-state="load"] .still,
-[data-state="play"] .still {
-    height: 100%;
-    filter: brightness(0.3);
-}
-[data-state="load"] .wait {
-    display: grid;
-}
-.stage:not([data-state="pick"]) :is(.about, .scrim) {
-    display: none;
-}
 
-/* For a wide game on an upright phone, in the room that it leaves below it */
-.turned {
-    position: absolute;
-    inset: calc(50% + 50vw * 9 / 16) 0 0;
+/* The plain list, for where it can't */
+.stage:not(.on) {
+    min-height: 100vh;
+    padding: 24px max(4vw, 16px);
+}
+.stage:not(.on) :is(canvas, .extra) {
     display: none;
-    place-content: center;
-    justify-items: center;
+}
+.stage:not(.on) nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin-block: 16px 28px;
+}
+.stage:not(.on) nav a {
+    padding-block: 8px;
+}
+.stage:not(.on) .carts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 24px 16px;
+}
+.stage:not(.on) .carts a {
+    display: grid;
     gap: 8px;
-    padding-inline: 16px;
-    text-align: center;
-    font:
-        15px/1.3 MaveeB,
-        monospace;
-    color: var(--peach);
 }
-.turned svg {
-    transform: rotate(-90deg);
-    animation: turn 2.4s 3;
-}
-@keyframes turn {
-    0%,
-    30% {
-        transform: none;
-        animation-timing-function: steps(4);
-    }
-    55%,
-    100% {
-        transform: rotate(-90deg);
-    }
-}
-
-/* The shelf */
-.rail {
-    position: absolute;
-    inset: auto 0 0;
-    height: var(--shelf);
-    background: linear-gradient(
-        #1c1433 calc(100% - 38px),
-        #d9694f 0 calc(100% - 34px),
-        #a34a3c 0 calc(100% - 6px),
-        #6b2c28 0
-    );
-    transition: transform 0.36s steps(10);
-}
-.stage:not([data-state="pick"]) .rail {
-    transform: translateY(100%);
-    visibility: hidden;
-    transition:
-        transform 0.36s steps(10),
-        visibility 0s 0.36s;
-}
-.track {
-    position: relative;
-    display: flex;
-    height: 100%;
-    overflow: auto hidden;
-    scrollbar-width: none;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: max(4vw, 16px);
-    padding-inline: calc(max(4vw, 16px) - 8px);
-    overscroll-behavior-x: contain;
-}
-.group {
-    display: flex;
-    flex: none;
-}
-.track a {
-    position: relative;
-    flex: none;
-    display: grid;
-    align-content: end;
-    width: calc(var(--cart) + 16px);
-    padding: 0 8px 6px;
-    scroll-snap-align: start;
-    color: var(--cream);
-    text-decoration: none;
-    text-align: center;
-    -webkit-tap-highlight-color: transparent;
-}
-.track a:focus-visible {
-    outline-offset: -3px;
-}
-.track img {
-    display: block;
+.stage:not(.on) .carts img {
     width: 100%;
     height: auto;
-    transition: transform 0.15s steps(3);
-}
-.track span {
-    display: grid;
-    place-items: center;
-    height: 32px;
-    margin-inline: -8px;
-    font:
-        15px/1 Mavee,
-        monospace;
-    white-space: nowrap;
-}
-.track a:hover img {
-    transform: translateY(-4px);
-}
-.track a.shown img {
-    transform: translateY(-10px);
-}
-.track .shown span {
-    color: var(--ink);
-    background: var(--peach);
-}
-.demos span {
-    background: #0d444c;
-    box-shadow: inset 0 4px #1f8088;
-}
-.turn {
-    position: absolute;
-    top: 0;
-    bottom: 38px;
-    width: 48px;
-    padding: 0;
-    border: 0;
-    background: #1c1433e0;
-    cursor: pointer;
-}
-.turn::before {
-    content: "";
-    display: block;
-    width: 12px;
-    height: 24px;
-    margin: auto;
-    background: var(--peach);
-    clip-path: polygon(
-        0 0,
-        33% 0,
-        33% 17%,
-        67% 17%,
-        67% 33%,
-        100% 33%,
-        100% 67%,
-        67% 67%,
-        67% 83%,
-        33% 83%,
-        33% 100%,
-        0 100%
-    );
-}
-.turn:hover {
-    background: var(--teal);
-}
-.turn.back {
-    left: 0;
-    transform: scaleX(-1);
-}
-.turn.on {
-    right: 0;
 }
 
-/* The bar below a game that plays */
-.bar {
-    position: absolute;
-    inset: auto 0 0;
-    height: var(--bar);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-inline: max(4vw, 16px);
-    background: #1c1433;
-    box-shadow: inset 0 4px var(--coral);
-}
-.port {
-    position: relative;
-    flex: none;
-    align-self: stretch;
-    width: 124px;
-    margin: 14px 8px 0 0;
-    overflow: hidden;
-    background: #05070c;
-}
-.port .cart {
-    left: 6px;
-    top: 10px;
-    width: calc(100% - 12px);
-}
-.ghost {
+/* The monitor */
+.stage.on {
     position: fixed;
-    z-index: 40;
+    inset: 0;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+html:has(.stage.on) {
+    overflow: hidden;
+    /* A flick has nothing to pull at */
+    overscroll-behavior: none;
+}
+.on .glass {
+    position: absolute;
+    overflow: hidden;
+    background: #000;
+}
+.on .glass iframe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border: 0;
     transform-origin: 0 0;
+}
+.on .glass iframe.waits {
+    visibility: hidden;
+}
+.on #picture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
 }
-.port .cart.up {
-    transform: translateY(110%);
-}
-.name {
-    flex: 1;
-    display: grid;
-    gap: 3px;
-}
-.name b,
-.name span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.name b {
-    font:
-        400 15px/1.2 MaveeB,
-        monospace;
-}
-.name span {
-    font-size: 15px;
-    line-height: 1.3;
-    color: var(--soft);
-}
-.bar > button,
-.bar summary {
-    flex: none;
-    display: grid;
-    place-items: center;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 0;
-    font:
-        15px/1 MaveeB,
-        monospace;
-    color: var(--cream);
-    background: var(--teal);
-    list-style: none;
-    cursor: pointer;
-}
-.bar summary::-webkit-details-marker {
-    display: none;
-}
-#full {
-    grid-auto-flow: column;
-    gap: 10px;
-}
-.bar > button:hover,
-.bar summary:hover {
-    background: #1b7784;
-}
-.bar > .out {
-    color: var(--ink);
-    background: var(--coral);
-}
-.bar > .out:hover {
-    background: #ff8f7a;
-}
-/* With a lamp that is lit while the monitor is there */
-#crt {
-    grid-auto-flow: column;
-    gap: 10px;
-}
-#crt::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    background: var(--ink);
-    box-shadow: 0 0 0 2px var(--ink);
-}
-#crt[aria-pressed="true"]::before {
-    background: var(--peach);
-}
-.bar > #crt span span {
-    display: none;
-}
-#more #crt::before {
-    margin-left: 2px;
-    box-shadow: 0 0 0 2px var(--teal);
-}
-#more {
-    flex: none;
-}
-#more > div {
+.on .monitor {
     position: absolute;
-    right: max(4vw, 16px);
-    bottom: calc(var(--bar) + 8px);
-    width: min(320px, calc(100vw - 32px));
-    display: grid;
-    padding: 16px;
-    background: var(--ink);
-    border: 4px solid var(--teal);
+    image-rendering: pixelated;
+    pointer-events: none;
 }
-#more p {
-    margin-bottom: 8px;
-    color: var(--soft);
+.on .controls {
+    position: absolute;
+    inset: 0;
+    touch-action: pan-y pinch-zoom;
 }
-#more div > :is(a, button) {
-    min-height: 44px;
+.on[data-state="play"] .controls:not(.asked) {
+    display: none;
+}
+.on :is(.controls, .keys) :is(a, button) {
+    position: absolute;
+    overflow: hidden;
     padding: 0;
     border: 0;
-    display: flex;
-    align-items: center;
-    font: inherit;
-    text-align: left;
-    text-decoration: underline;
-    color: var(--cream);
+    font-size: 16px;
+    line-height: 1;
+    white-space: nowrap;
+    color: transparent;
     background: none;
     cursor: pointer;
 }
-
-/* The game alone. Safari on an iPhone gives no page the whole screen: there it is the window */
-.stage.full:not([data-state="pick"]) {
-    position: fixed;
-    z-index: 30;
-    inset: 0;
-    height: auto;
+.on .keys :disabled {
+    cursor: default;
 }
-body:has(.stage.full) {
-    overflow: hidden;
-}
-.stage.full .bar {
+.on .controls img {
     display: none;
 }
-.stage.full:not([data-state="pick"]) .glass {
-    inset: 0;
+.on .controls .away {
+    visibility: hidden;
 }
-/* As the player's own, but at the left: a game shows at the right that its sound is off */
+.on :is(h1, #about) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.on :focus-visible {
+    outline-offset: 0;
+}
+.on iframe:focus-visible {
+    outline: 0;
+}
+
+/* Out of a game that has all of a phone's screen. At the left: a game shows at the right that
+   its sound is off */
 .leave {
     position: absolute;
     z-index: 1;
@@ -446,153 +155,4 @@ body:has(.stage.full) {
 .leave.faded {
     opacity: 0;
     pointer-events: none;
-}
-.stage:not(.full) .leave {
-    display: none;
-}
-
-/* A finger swipes the shelf, and the cartridge in the middle is the one shown */
-@media (pointer: coarse) {
-    /* The page is one screen and does not scroll. With no more than a footer below, a flick hid
-       Safari's bar, which took away what there was to scroll, and the page sprang back and forth */
-    html {
-        overscroll-behavior: none;
-    }
-    .stage {
-        min-height: 230px;
-    }
-    body > footer {
-        display: none;
-    }
-    .turn {
-        display: none;
-    }
-    .track {
-        scroll-snap-type: x mandatory;
-        /* The first stands at the left. From the next on, the one shown is in the middle */
-        padding-inline: 8px;
-    }
-    .track a {
-        scroll-snap-align: center;
-    }
-    /* A game that plays gets the whole phone, header and all */
-    .stage:not([data-state="pick"]) {
-        --bar: 56px;
-        position: fixed;
-        z-index: 30;
-        inset: 0;
-        height: auto;
-    }
-    body:has(.stage:not([data-state="pick"])) {
-        overflow: hidden;
-    }
-}
-@media (max-width: 700px) {
-    .name span,
-    #full span {
-        display: none;
-    }
-    .bar {
-        gap: 6px;
-        padding-inline: 12px;
-    }
-    .bar > button,
-    .bar summary {
-        padding: 0 11px;
-    }
-    .port {
-        width: 64px;
-        margin-right: 2px;
-    }
-    .stage {
-        --cart: clamp(88px, 21vh, 152px);
-    }
-    .about {
-        right: 16px;
-        gap: 6px;
-        bottom: calc(var(--shelf) - var(--bar) + 16px);
-        font-size: 16px;
-        line-height: 1.4;
-    }
-    .about h1 {
-        font-size: 40px;
-    }
-    /* The picture is what shows above the words */
-    .still {
-        height: 62%;
-    }
-    .about .btn {
-        width: 100%;
-    }
-}
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 700px) {
-    [data-shape="wide"]:not([data-state="pick"]) .turned {
-        display: grid;
-    }
-}
-/* A phone on its side: the bar goes to the right, as the height is what is short */
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
-    .stage {
-        --cart: 84px;
-    }
-    .about {
-        grid-auto-flow: column;
-        align-items: center;
-        gap: 24px;
-        bottom: calc(var(--shelf) - var(--bar) + 10px);
-    }
-    .about h1 {
-        font-size: 30px;
-    }
-    #arcade .about p {
-        display: none;
-    }
-    .about .btn {
-        width: auto;
-        margin: 0;
-    }
-    .still {
-        height: calc(100% - var(--shelf) + var(--bar));
-    }
-    .stage:not([data-state="pick"]) .glass {
-        inset: 0 76px 0 0;
-    }
-    .stage:not([data-state="pick"]) .bar {
-        inset: 0 0 0 auto;
-        width: 76px;
-        height: auto;
-        flex-direction: column;
-        justify-content: end;
-        padding: 8px 4px;
-        box-shadow: inset 4px 0 var(--coral);
-    }
-    .bar :is(.port, .name),
-    #full span {
-        display: none;
-    }
-    .bar > button,
-    .bar summary {
-        width: 64px;
-        padding: 0;
-    }
-    #more > div {
-        right: 84px;
-        bottom: 8px;
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .rail,
-    .track img,
-    .port .cart {
-        transition: none !important;
-    }
-    .still.new,
-    .turned svg {
-        animation: none;
-    }
-}
-@media (max-width: 350px) {
-    .port {
-        display: none;
-    }
 }

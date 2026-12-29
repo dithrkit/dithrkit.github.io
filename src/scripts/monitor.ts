@@ -1,8 +1,26 @@
 import { over, rgb, type Color } from "../lib/dither";
 import { bend } from "./crt";
+import { contextOf, PAINT, stamp, widthOf, write, type Context } from "./pixels";
 
-/** The frame around the screen, in its own pixels. */
-const EDGE = { left: 8, top: 8, right: 8, bottom: 12 };
+export interface Box {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+}
+export type Key = "eject" | "menu" | "power";
+export interface Look {
+    on: boolean;
+    /** Whether there is a cartridge to eject */
+    loaded: boolean;
+    pressed: Key | null;
+}
+export interface Monitor {
+    /** Where the glass and the buttons are, in CSS pixels */
+    glass: Box;
+    keys: Record<Key, Box>;
+}
+
 const ROUND = 5; // the corners of the glass
 
 const OUTLINE = rgb("#050507");
@@ -12,79 +30,92 @@ const BODY = rgb("#36383e");
 const SHADE = rgb("#26272c");
 const DARK = rgb("#141519");
 const LIP = rgb("#05050a");
-const LAMP = rgb("#ff5d73");
-const GLOW = rgb("#ffd6a5");
 
 // dithr
-const LETTERS = [
+const NAME = [
     "..#.#.#..#.....",
     "..#...##.#.....",
     "###.#.#..###.##",
     "#.#.#.#..#.#.#.",
     "###.#.##.#.#.#.",
 ];
-
-export interface Box {
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-}
+const ICONS: Record<Key, string[]> = {
+    eject: ["...#...", "..###..", ".#####.", "#######", ".......", "#######"],
+    menu: ["#######", ".......", "#######", ".......", "#######"],
+    power: ["...#...", ".#.#.#.", "#..#..#", "#.....#", "#.....#", ".#...#.", "..###.."],
+};
 
 /**
- * Draws a monitor into a room, as large as it lets it be, and returns where its glass is, in
- * CSS pixels. With a shape, the width of the glass for each of its height, it keeps to that.
+ * Draws a monitor that is as large as the room, and says where its glass and buttons are. Below
+ * the glass, or to the right of it on a phone on its side, are the buttons.
  */
 export function drawMonitor(
     canvas: HTMLCanvasElement,
     room: { width: number; height: number },
-    shape?: number,
-): Box {
+    { touch, side }: { touch: boolean; side: boolean },
+    look: Look,
+): Monitor {
     const ratio = devicePixelRatio || 1;
-    // A pixel of the frame is a whole number of the screen's
-    const dot = Math.max(1, Math.round((Math.min(room.width, room.height) / 240) * ratio)) / ratio;
-    const across = EDGE.left + EDGE.right;
-    const down = EDGE.top + EDGE.bottom;
-    let width = Math.max(16, Math.floor(room.width / dot) - across);
-    let height = Math.max(16, Math.floor(room.height / dot) - down);
-    if (shape && width > height * shape) width = Math.round(height * shape);
-    else if (shape) height = Math.round(width / shape);
-
-    const wide = width + across;
-    const high = height + down;
+    // A pixel of the case is a whole number of the screen's
+    const small = Math.min(room.width, room.height) / (touch ? 236 : 260);
+    const dot = Math.max(1, Math.round(small * ratio)) / ratio;
+    // Room for a finger, or for a pointer
+    const chin = Math.ceil((touch ? 40 : 34) / dot) + 6;
+    const rim = touch ? 6 : 8;
+    const edge = side
+        ? { left: rim, top: rim, right: chin, bottom: rim }
+        : { left: rim, top: rim, right: rim, bottom: chin };
+    const wide = Math.floor(room.width / dot);
+    const high = Math.floor(room.height / dot);
     const snap = (length: number): number => Math.floor(length * ratio) / ratio;
-    const left = Math.max(0, snap((room.width - wide * dot) / 2));
-    const top = Math.max(0, snap((room.height - high * dot) / 2));
+    const left = snap((room.width - wide * dot) / 2);
+    const top = snap((room.height - high * dot) / 2);
     Object.assign(canvas.style, {
         left: `${left}px`,
         top: `${top}px`,
         width: `${wide * dot}px`,
         height: `${high * dot}px`,
     });
-    if (canvas.width !== wide || canvas.height !== high) {
-        canvas.width = wide;
-        canvas.height = high;
-        paint(canvas, width, height);
-    }
+    canvas.width = wide;
+    canvas.height = high;
+    const context = contextOf(canvas);
+    paintCase(context, edge);
+    const spots = side ? paintSide(context, edge, look) : paintChin(context, edge, look);
+    const place = (box: Box): Box => ({
+        left: left + box.left * dot,
+        top: top + box.top * dot,
+        width: box.width * dot,
+        height: box.height * dot,
+    });
     return {
-        left: left + EDGE.left * dot,
-        top: top + EDGE.top * dot,
-        width: width * dot,
-        height: height * dot,
+        glass: place({
+            left: edge.left,
+            top: edge.top,
+            width: wide - edge.left - edge.right,
+            height: high - edge.top - edge.bottom,
+        }),
+        keys: { eject: place(spots.eject), menu: place(spots.menu), power: place(spots.power) },
     };
 }
 
-function paint(canvas: HTMLCanvasElement, width: number, height: number): void {
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    const { width: wide, height: high } = canvas;
+interface Edge {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+}
+
+function paintCase(context: Context, edge: Edge): void {
+    const { width: wide, height: high } = context.canvas;
+    const width = wide - edge.left - edge.right;
+    const height = high - edge.top - edge.bottom;
     const image = context.createImageData(wide, high);
 
     /** Whether a pixel is on the glass, or within so many pixels of it. */
     function glass(x: number, y: number, more = 0): boolean {
         const [u, v] = bend(
-            ((x + 0.5 - EDGE.left) / width) * 2 - 1,
-            ((y + 0.5 - EDGE.top) / height) * 2 - 1,
+            ((x + 0.5 - edge.left) / width) * 2 - 1,
+            ((y + 0.5 - edge.top) / height) * 2 - 1,
         );
         const right = (Math.abs(u) - 1) * (width / 2) - more + ROUND;
         const below = (Math.abs(v) - 1) * (height / 2) - more + ROUND;
@@ -92,6 +123,7 @@ function paint(canvas: HTMLCanvasElement, width: number, height: number): void {
         return right <= 0 || below <= 0 || Math.hypot(right, below) <= ROUND;
     }
 
+    const middle = { x: edge.left + width / 2, y: edge.top + height / 2 };
     function shade(x: number, y: number): Color | null {
         const fromLeft = Math.min(x, wide - 1 - x);
         const fromTop = Math.min(y, high - 1 - y);
@@ -100,13 +132,12 @@ function paint(canvas: HTMLCanvasElement, width: number, height: number): void {
         if (cut < 3 && Math.min(fromLeft, fromTop) < 2) return null;
         if (fromLeft === 0 || fromTop === 0 || cut === 3) return OUTLINE;
         if (glass(x, y)) return null;
-        const above = y < high / 2;
         if (glass(x, y, 1)) return LIP;
         // The slope down to the glass: the light comes from above, and falls on the lower one
         if (glass(x, y, 3)) {
-            const side = Math.abs(x - wide / 2) / width > Math.abs(y - high / 2) / height;
-            if (side) return x < wide / 2 ? DARK : SHADE;
-            return above ? DARK : LIGHT;
+            const side = Math.abs(x - middle.x) / width > Math.abs(y - middle.y) / height;
+            if (side) return x < middle.x ? DARK : SHADE;
+            return y < middle.y ? DARK : LIGHT;
         }
         if (y === 1 || (x === 1 && over(1 - y / high, x, y))) return SHINE;
         if (y === high - 2 || x === wide - 2) return SHADE;
@@ -115,26 +146,97 @@ function paint(canvas: HTMLCanvasElement, width: number, height: number): void {
         return over(depth * 2 - 1, x, y) ? SHADE : BODY;
     }
 
-    const set = (x: number, y: number, color: Color): void =>
-        image.data.set([...color, 255], (y * wide + x) * 4);
     for (let y = 0; y < high; y++) {
         for (let x = 0; x < wide; x++) {
             const color = shade(x, y);
-            if (color) set(x, y, color);
-        }
-    }
-    // The maker's name, and the lamp that says it is on
-    const line = high - EDGE.bottom + 4;
-    const start = Math.floor((wide - LETTERS[0]!.length) / 2);
-    LETTERS.forEach((row, y) =>
-        [...row].forEach((mark, x) => mark === "#" && set(start + x, line + y, SHINE)),
-    );
-    const lamp = wide - EDGE.right - 14;
-    for (let y = 0; y < 4; y++) {
-        for (let x = 0; x < 6; x++) {
-            const rim = y === 0 || y === 3 || x === 0 || x === 5;
-            set(lamp + x, line + y, rim ? OUTLINE : x === 1 && y === 1 ? GLOW : LAMP);
+            if (color) image.data.set([...color, 255], (y * wide + x) * 4);
         }
     }
     context.putImageData(image, 0, 0);
+}
+
+function paintKey(context: Context, key: Key, look: Look, label: string, box: Box): Box {
+    const { left, top, width, height } = box;
+    const down = look.pressed === key;
+    const bar = (color: string, y: number, high: number): void => {
+        context.fillStyle = color;
+        context.fillRect(left + 1, top + y, width - 2, high);
+    };
+    context.fillStyle = "#050507";
+    context.fillRect(left, top, width, height);
+    bar(down ? "#26272c" : "#4b4d54", 1, height - 2);
+    bar(down ? "#1b1c20" : "#8b8d94", 1, 1);
+    bar("#26272c", height - 2, 1);
+    let color = PAINT.cream;
+    if (key === "eject") color = look.loaded ? "#ff8f7a" : "#2c2e34";
+    const icon = ICONS[key];
+    const wide = 7 + (label ? 4 + widthOf("smallBold", label) : 0);
+    const x = Math.floor(left + (width - wide) / 2);
+    const sunk = down ? 1 : 0;
+    context.fillStyle = color;
+    stamp(context, icon, x, Math.floor(top + (height - icon.length) / 2) + sunk);
+    if (label) {
+        write(
+            context,
+            "smallBold",
+            label,
+            x + 11,
+            Math.floor(top + (height - 7) / 2) + sunk,
+            color,
+        );
+    }
+    return box;
+}
+
+function paintLamp(context: Context, on: boolean, x: number, y: number): void {
+    const dab = (color: string, inset: number, wide: number, high: number): void => {
+        context.fillStyle = color;
+        context.fillRect(x + inset, y + inset, wide, high);
+    };
+    dab("#050507", 0, 6, 4);
+    dab(on ? PAINT.coral : "#4a1f28", 1, 4, 2);
+    if (on) dab(PAINT.peach, 1, 1, 1);
+}
+
+function paintName(context: Context, x: number, y: number): void {
+    context.fillStyle = "#8b8d94";
+    stamp(context, NAME, x, y);
+}
+
+function paintChin(context: Context, edge: Edge, look: Look): Record<Key, Box> {
+    const { width: wide, height: high } = context.canvas;
+    const height = edge.bottom - 6;
+    const top = high - height - 2;
+    const middle = top + Math.floor(height / 2) - 2;
+    const width = 52;
+    const left = edge.left + 2;
+    const eject = paintKey(context, "eject", look, "Eject", { left, top, width, height });
+    const next = left + width + 4;
+    const menu = paintKey(context, "menu", look, "Menu", { left: next, top, width, height });
+    const short = Math.max(28, height);
+    const last = wide - edge.right - 2 - short;
+    const power = paintKey(context, "power", look, "", { left: last, top, width: short, height });
+    paintLamp(context, look.on, last - 11, middle);
+    // In the middle of the monitor, or of the room that a narrow one has left for it
+    const least = next + width + 8;
+    const between = Math.floor((next + width + last - 11 - NAME[0]!.length) / 2);
+    const center = Math.floor(wide / 2) - 7;
+    paintName(context, center < least ? between : center, middle);
+    return { eject, menu, power };
+}
+
+function paintSide(context: Context, edge: Edge, look: Look): Record<Key, Box> {
+    const { width: wide, height: high } = context.canvas;
+    const width = edge.right - 6;
+    const height = Math.min(width + 2, Math.floor((high - 40) / 3));
+    const left = wide - width - 3;
+    const box = (top: number): Box => ({ left, top, width, height });
+    const eject = paintKey(context, "eject", look, "", box(8));
+    const menu = paintKey(context, "menu", look, "", box(12 + height));
+    const last = high - 14 - height;
+    const power = paintKey(context, "power", look, "", box(last));
+    paintLamp(context, look.on, left + Math.floor(width / 2) - 3, high - 10);
+    const between = Math.floor((12 + 2 * height + last) / 2) - 2;
+    paintName(context, left + Math.floor((width - NAME[0]!.length) / 2), between);
+    return { eject, menu, power };
 }

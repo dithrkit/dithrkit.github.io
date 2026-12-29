@@ -3,7 +3,7 @@ import { REPO } from "./features";
 export interface Game {
     id: string;
     title: string;
-    /** Its screen, as cart.json gives it: the cabinet scales by whole pixels of it */
+    /** Its screen, as cart.json gives it: the arcade scales by whole pixels of it */
     width: number;
     height: number;
     text: string;
@@ -12,7 +12,7 @@ export interface Game {
     touch: string;
     /** The picture for the home page, in public/screens */
     picture: string;
-    /** A picture of it being played, in public/screens, for the arcade's stage */
+    /** A picture of it being played, in public/screens, for behind its cartridge in the arcade */
     still: string;
     /** Its cart.json says "expand": it draws more of its world instead of leaving bars */
     fills?: true;

@@ -1,115 +1,107 @@
 ---
-import Shelf from "../components/Shelf.astro";
-import { GAMES } from "../data/games";
+import { GAMES, sourceOf } from "../data/games";
+import { REPO } from "../data/features";
 import Page from "../layouts/Page.astro";
 import { GAMES_URL } from "../lib/games-url";
 import "../styles/arcade.css";
-
-const [first] = GAMES;
 ---
 
 <Page
     title="The dithr arcade"
     description="Pick a cartridge and play it in your browser: Gravebell, Ritekeeper, Cinderdeep, Keybreaker, Knavefall and Lamplighter, all made with dithr."
     page="arcade"
-    last="carpet"
 >
-    <section class="stage" id="stage" data-state="pick" aria-label="Arcade">
+    <!-- Without the script, or where the browser can't draw the screen, this is a plain list of the
+        games. With it, each link and button lies unseen over its picture on the screen -->
+    <script is:inline>
+        document.documentElement.classList.add("starting");
+    </script>
+    <section class="stage" id="stage" aria-label="Arcade">
         <div class="glass" id="glass">
-            <img class="still" id="still" src={`/screens/${first!.still}.png`} alt="" />
-            <canvas class="scrim" id="scrim" aria-hidden="true"></canvas>
-            <div class="about" id="about">
-                <h1>{first!.title}</h1>
-                <p>{first!.text}</p>
-                <p class="keys">{first!.keys}</p>
-                <a class="btn" id="play" href={`${GAMES_URL}${first!.id}/`}>
+            <canvas id="picture" aria-hidden="true"></canvas>
+            <div class="controls" id="controls">
+                <h1>The dithr arcade</h1>
+                <nav aria-label="Main">
+                    <a data-spot="logo" href="/">
+                        dithr, home
+                    </a>
+                    <a data-spot="features" href="/features/">
+                        Features
+                    </a>
+                    <a data-spot="docs" href="/docs/">
+                        Docs
+                    </a>
+                    <a data-spot="github" href={REPO}>
+                        GitHub
+                    </a>
+                </nav>
+                <div class="carts" id="carts">
+                    {GAMES.map(({ id, title }) => (
+                        <a
+                            href={`${GAMES_URL}${id}/`}
+                            data-spot={`cart-${id}`}
+                            data-game={id}
+                            draggable="false"
+                        >
+                            <img
+                                src={`/carts/${id}.png`}
+                                alt=""
+                                width="680"
+                                height="600"
+                                loading="lazy"
+                            />
+                            <span>{title}</span>
+                        </a>
+                    ))}
+                </div>
+                <a class="extra" id="play" data-spot="play" href={`${GAMES_URL}${GAMES[0]!.id}/`}>
                     Play
                 </a>
-            </div>
-            <canvas class="monitor" id="monitor" aria-hidden="true"></canvas>
-            <p class="wait">Loading</p>
-            <p class="turned">
-                <svg
-                    viewBox="0 0 24 24"
-                    width="72"
-                    height="72"
-                    shape-rendering="crispEdges"
-                    aria-hidden="true"
-                >
-                    <path fill="#ffd6a5" d="M7 2h10v1h1v18h-1v1H7v-1H6V3h1z" />
-                    <path fill="#0c1f2e" d="M8 5h8v13H8z" />
-                    <path fill="#0c1f2e" d="M11 20h2v1h-2z" />
-                </svg>
-                Turn your phone for a bigger picture
-            </p>
-        </div>
-        <button type="button" class="leave" id="leave" aria-label="Exit fullscreen">
-            ✕
-        </button>
-        <div class="bar" id="bar">
-            <div class="port">
-                <img class="cart" alt="" width="680" height="600" hidden />
-            </div>
-            <div class="name">
-                <b id="title"></b>
-                <span id="keys"></span>
-            </div>
-            <button type="button" id="crt" aria-label="CRT screen" aria-pressed="false">
-                <span>
-                    CRT<span> screen</span>
-                </span>
-            </button>
-            <button type="button" id="full" aria-label="Fullscreen">
-                <svg
-                    viewBox="0 0 10 10"
-                    width="20"
-                    height="20"
-                    shape-rendering="crispEdges"
-                    aria-hidden="true"
-                >
-                    <path
-                        fill="currentColor"
-                        d="M0 0h4v2H2v2H0zM6 0h4v4H8V2H6zM0 6h2v2h2v2H0zM8 6h2v4H6V8h2z"
-                    ></path>
-                </svg>
-                <span>Fullscreen</span>
-            </button>
-            <details id="more">
-                <summary>More</summary>
-                <div>
-                    <p id="how"></p>
-                    <button type="button" id="share">
+                <p class="extra" id="about" aria-live="polite"></p>
+                <div class="extra" id="menu" role="dialog" aria-label="Menu" hidden>
+                    <button type="button" data-spot="resume">
+                        Back
+                    </button>
+                    <button type="button" data-spot="full">
+                        Fullscreen
+                    </button>
+                    <button type="button" data-spot="crt" aria-pressed="true">
+                        CRT lines
+                    </button>
+                    <button type="button" data-spot="share" data-for="play">
                         Copy link
                     </button>
-                    <a id="own" href="/">
-                        Open its own page
-                    </a>
-                    <a id="source" href="/">
+                    <a data-spot="source" data-for="play" href={sourceOf(GAMES[0]!)}>
                         See how it's made
                     </a>
-                </div>
-            </details>
-            <button type="button" class="out" id="eject">
-                Eject
-            </button>
-        </div>
-        <div class="rail" id="rail">
-            <div class="track" id="track">
-                <div class="group">
-                    <Shelf games={GAMES.filter((game) => !game.demo)} />
-                </div>
-                <div class="group demos">
-                    <Shelf games={GAMES.filter((game) => game.demo)} />
+                    <a
+                        data-spot="license"
+                        data-for="home"
+                        href={`${REPO}/blob/main/examples/LICENSE.md`}
+                    >
+                        Licenses
+                    </a>
+                    <button type="button" data-spot="out" data-for="play">
+                        Eject
+                    </button>
                 </div>
             </div>
-            <button
-                type="button"
-                class="turn back"
-                id="back"
-                aria-label="Cartridges before"
-            ></button>
-            <button type="button" class="turn on" id="on" aria-label="More cartridges"></button>
         </div>
+        <canvas class="monitor" id="monitor" aria-hidden="true"></canvas>
+        <div class="keys extra" id="keys">
+            <button type="button" id="eject" disabled>
+                Eject
+            </button>
+            <button type="button" id="open">
+                Menu
+            </button>
+            <button type="button" id="power" aria-pressed="true">
+                Power
+            </button>
+        </div>
+        <button type="button" class="leave" id="leave" aria-label="Exit fullscreen" hidden>
+            ✕
+        </button>
     </section>
 </Page>
 

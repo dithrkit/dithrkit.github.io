@@ -57,8 +57,8 @@ test("the page a visitor is on is the one marked in the header", async ({ page }
     await expect(marked).toHaveCount(0);
     await page.goto("/features/");
     await expect(marked).toHaveText(["Features"]);
-    await page.goto("/arcade/");
-    await expect(marked).toHaveText(["Arcade"]);
+    await page.goto("/docs/");
+    await expect(marked).toHaveText(["Docs"]);
 });
 
 test("the home page says what the newest release added", async ({ page }) => {

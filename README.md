@@ -20,6 +20,12 @@ npm run format   # before a commit
 - `src/lib/docs.ts`: makes the pages under `/docs/` from the guides of dithr's newest release, and
   `src/data/docs.ts` lists them. The guides themselves are in the dithr repository
 - `src/pages/`: the pages. `src/scripts/` has what moves on them
+- `src/scripts/arcade.ts`: the arcade, which is a monitor on all of its page. It lays the page's real
+  links and buttons, unseen, over what `screen.ts` draws. `glass.ts` and `crt.ts` bend that and the
+  games' pictures, `monitor.ts` draws the case, and `boot.ts` is dithr's boot screen, which the games
+  in it leave out
+- `src/data/pixel-fonts.json` and `boot.json`: dithr's font, logo and chime for the arcade. They come
+  from the dithr repository as well, by `npm run sync`
 - `src/lib/release.ts`: looks up dithr's newest release when the site is built, for "What's new".
   Without a connection it shows the one in `src/data/release.json`
 - `public/art`, `carts`, `editor` and `screens`: pictures taken from the dithr repository, by
@@ -45,9 +51,9 @@ then it is left out.
 ## The games
 
 The games are not in this repository. dithr's own Pages workflow deploys them to
-`/dithr/<game>/`, which is on the same domain as this site, and the arcade shows those pages in
-its stage. Both need to stay on one domain: a player's saves belong to it, and the arcade's CRT
-screen (`src/scripts/crt.ts`) reads the game's picture. `npm run dev` passes `/dithr/` on to the
+`/dithr/<game>/`, which is on the same domain as this site, and the arcade shows those pages on
+its screen. Both need to stay on one domain: a player's saves belong to it, and the arcade
+(`src/scripts/crt.ts`) reads the game's picture and presses its boot screen away. `npm run dev` passes `/dithr/` on to the
 live site.
 
 To add a game, deploy it from the dithr repository, add it to `src/data/games.ts` and to

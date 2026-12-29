@@ -13,6 +13,7 @@ const sdk = createRequire(path.join(repo, "packages/sdk/lib/"));
 const { drawCartridge, readLabel } = sdk("./cartridge.js");
 const { encodePng } = sdk("./png.js");
 const { LOGO } = sdk("./logo.js");
+const chime = sdk("./boot-chime.js");
 
 const GAMES = [
     "gravebell",
@@ -83,6 +84,41 @@ writeFileSync(
     out("art/logo.svg"),
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LOGO[0].length} ${LOGO.length}" ` +
         `shape-rendering="crispEdges" fill="#f4efe3"><path d="${pixels.join("")}"/></svg>\n`,
+);
+
+// What the arcade's screen is drawn with: Mavee, as the bits of its rows, and the boot screen
+const fonts = {};
+for (const [name, file] of Object.entries({
+    small: "sm",
+    smallBold: "sm-bold",
+    text: "md",
+    textBold: "md-bold",
+    large: "xl-bold",
+})) {
+    const bdf = readFileSync(path.join(repo, "src/fonts", `mavee-${file}.bdf`), "latin1");
+    const ascent = Number(/^FONT_ASCENT (\d+)/m.exec(bdf)[1]);
+    const height = ascent + Number(/^FONT_DESCENT (\d+)/m.exec(bdf)[1]);
+    const letters = {};
+    for (const [, code, step, , high, left, below, rows] of bdf.matchAll(
+        /^ENCODING (\d+)[^]*?^DWIDTH (\d+)[^]*?^BBX (\d+) (\d+) (-?\d+) (-?\d+)\s+BITMAP\n([^]*?)ENDCHAR/gm,
+    )) {
+        if (code < 32 || code > 126) continue;
+        const bits = rows
+            .trim()
+            .split("\n")
+            .map((row) => row.trim().padEnd(4, "0"))
+            .join("");
+        const top = ascent - Number(high) - Number(below);
+        letters[String.fromCharCode(code)] = `${step} ${left} ${top} ${bits}`;
+    }
+    fonts[name] = { height, letters };
+}
+writeFileSync(path.join(site, "src/data/pixel-fonts.json"), `${JSON.stringify(fonts, null, 2)}\n`);
+const { FADE_IN, FADE_OUT, SPEED } = chime;
+const voices = chime.chimeNotes().map((notes) => notes.map((note) => note.join(" ")).join(","));
+writeFileSync(
+    path.join(site, "src/data/boot.json"),
+    `${JSON.stringify({ logo: LOGO, noteSamples: SPEED * 344, fadeIn: FADE_IN, fadeOut: FADE_OUT, voices }, null, 2)}\n`,
 );
 
 // What the home page says is new, for a build that can't look it up
