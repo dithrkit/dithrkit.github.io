@@ -451,8 +451,18 @@ img.fill {
     image-rendering: pixelated;
     border: 4px solid var(--ink);
 }
+/* Seven fill the rows: a large one with two beside it, then four */
+.made {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.made a {
+    grid-column: span 3;
+}
+.made a:nth-child(-n + 3) {
+    grid-column: span 4;
+}
 .made a:first-child {
-    grid-column: span 2;
+    grid-column: span 8;
     grid-row: span 2;
 }
 .made a:not(:first-child) span {
@@ -710,13 +720,13 @@ footer nav a {
     .made {
         grid-template-columns: 1fr 1fr;
     }
-    /* Six of one size fill the rows */
-    .made a:first-child {
+    /* The first takes a row, and six of one size fill the rest */
+    .made a:nth-child(n) {
         grid-column: auto;
-        grid-row: auto;
     }
-    .made a:first-child span {
-        display: none;
+    .made a:first-child {
+        grid-column: 1 / -1;
+        grid-row: auto;
     }
     .three {
         grid-template-columns: minmax(0, 1fr);

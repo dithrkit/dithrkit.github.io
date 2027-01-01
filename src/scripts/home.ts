@@ -9,6 +9,7 @@ const SHOWS = [
     { id: "cinderdeep", title: "Cinderdeep", pictures: ["title", "last-floor"] },
     { id: "keybreaker", title: "Keybreaker", pictures: ["title", "flight"] },
     { id: "knavefall", title: "Knavefall", pictures: ["title", "table"] },
+    { id: "puppy-capers", title: "Puppy Capers", pictures: ["title", "rounds"] },
     { id: "lamplighter", title: "Lamplighter", pictures: ["cover", "cavern"] },
 ];
 const demo = find<HTMLAnchorElement>("#demo");
