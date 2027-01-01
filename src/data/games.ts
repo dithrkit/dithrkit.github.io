@@ -82,6 +82,17 @@ export const GAMES: Game[] = [
         fills: true,
     },
     {
+        id: "puppy-capers",
+        title: "Puppy Capers",
+        width: 480,
+        height: 270,
+        text: "A famous French museum, six gems and three minutes. Steal what you can, and be back at the car in time.",
+        keys: "Arrows or WASD walk, Shift runs, E takes, Q throws a baguette, Tab shows the plan.",
+        touch: "Drag on the left to walk, and tap the buttons on the right.",
+        picture: "puppy-capers-title",
+        still: "puppy-capers-rounds",
+    },
+    {
         id: "lamplighter",
         title: "Lamplighter",
         width: 480,

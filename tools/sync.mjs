@@ -21,6 +21,7 @@ const GAMES = [
     "cinderdeep",
     "keybreaker",
     "knavefall",
+    "puppy_capers",
     "lamplighter",
     "spritemark",
     "synth_demo",
@@ -34,6 +35,7 @@ const SCREENS = {
     cinderdeep: ["redraw/title", "redraw/last-floor"],
     keybreaker: ["title", "flight"],
     knavefall: ["title", "table"],
+    puppy_capers: ["title", "rounds"],
     lamplighter: ["cavern"],
 };
 const EDITOR = [
@@ -63,7 +65,7 @@ for (const name of GAMES) {
     copyFileSync(path.join(dir, "cover.png"), out("screens", `${id}-cover.png`));
     for (const picture of SCREENS[name] ?? []) {
         copyFileSync(
-            path.join(repo, "docs", name, `${picture}.png`),
+            path.join(repo, "docs", id, `${picture}.png`),
             out("screens", `${id}-${path.basename(picture)}.png`),
         );
     }
